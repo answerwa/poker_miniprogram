@@ -25,7 +25,7 @@ interface BalanceNode {
 }
 
 /**
- * 汇总当前牌局的带入、剩余积分与平账差额
+ * 汇总当前对局的带入、剩余积分与平账差额
  */
 export function calculateSettlementSummary(players: Player[]): SettlementSummary {
   let buyInScaled = 0;
@@ -429,6 +429,6 @@ export function generateTextReport(
   }
 
   lines.push('------------------------------');
-  lines.push('由「德州扑克桌面计分器」生成');
+  lines.push('由「好友桌游计分」生成');
   return lines.join('\n');
 }

@@ -57,8 +57,8 @@ export function formatShortDate(timestamp: number): string {
   return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
 }
 
-/** 生成默认牌局标题，如 "11月29日 牌局" */
+/** 生成默认对局标题，如 "11月29日 对局" */
 export function getDefaultSessionTitle(timestamp = Date.now()): string {
   const d = new Date(timestamp);
-  return `${d.getMonth() + 1}月${d.getDate()}日 牌局`;
+  return `${d.getMonth() + 1}月${d.getDate()}日 对局`;
 }

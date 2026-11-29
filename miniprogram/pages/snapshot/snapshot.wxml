@@ -2,7 +2,7 @@
   <!-- 快照失效兜底 -->
   <view wx:if="{{invalid}}" class="invalid-box">
     <text class="invalid-title">战况快照数据无效或已损坏</text>
-    <text class="invalid-desc">请让记录人重新转发最新的战况卡片，或直接开启你的新牌局</text>
+    <text class="invalid-desc">请让记录人重新转发最新的战况卡片，或直接开启你的新对局</text>
     <view class="btn-primary invalid-btn" bindtap="onStartOwnSession">进入桌面计分器</view>
   </view>
 
@@ -15,7 +15,7 @@
     </view>
 
     <scroll-view scroll-y class="snapshot-scroll">
-      <!-- 牌局总览卡 -->
+      <!-- 对局总览卡 -->
       <view class="card overview-card">
         <view class="ov-head">
           <text class="ov-title">{{snapshot.title}}</text>
@@ -152,7 +152,7 @@
       </block>
       <block wx:else>
         <view class="btn-secondary left-btn" bindtap="onStartOwnSession">
-          开启新牌局
+          开启新对局
         </view>
         <view class="btn-primary right-btn" bindtap="onTakeOverSession">
           接手本局继续计分

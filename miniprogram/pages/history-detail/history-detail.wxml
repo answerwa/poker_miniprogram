@@ -1,6 +1,6 @@
 <view class="detail-page" wx:if="{{session}}">
   <scroll-view scroll-y class="detail-scroll">
-    <!-- 牌局概览头卡 -->
+    <!-- 对局概览头卡 -->
     <view class="card header-card">
       <view class="h-top">
         <text class="h-title">{{session.title}}</text>

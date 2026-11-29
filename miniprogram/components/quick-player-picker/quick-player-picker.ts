@@ -22,7 +22,7 @@ Component({
       type: Number,
       value: 200,
     },
-    /** 是否展示初始带入手数选择（牌桌中添加玩家时开启，首页选人时关闭） */
+    /** 是否展示初始带入手数选择（桌面中添加玩家时开启，首页选人时关闭） */
     showBuyInOption: {
       type: Boolean,
       value: true,

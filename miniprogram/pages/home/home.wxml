@@ -1,11 +1,11 @@
 <view class="home-page">
   <scroll-view scroll-y class="home-scroll">
-    <!-- 恢复进行中牌局横幅 -->
+    <!-- 恢复进行中对局横幅 -->
     <view wx:if="{{activeSession}}" class="resume-card">
       <view class="resume-top">
         <view class="resume-badge">
           <view class="pulse-dot"></view>
-          <text>牌局进行中</text>
+          <text>对局进行中</text>
         </view>
         <text class="abandon-link" bindtap="onAbandonActive">放弃</text>
       </view>
@@ -19,7 +19,7 @@
         <text class="mono-num text-positive">{{activeTotalBuyIn}}</text>
         <text> 分</text>
       </view>
-      <view class="btn-primary resume-btn" bindtap="onResumeActive">继续当前牌局计分</view>
+      <view class="btn-primary resume-btn" bindtap="onResumeActive">继续当前对局计分</view>
     </view>
 
     <!-- 快速开局配置卡片 -->
@@ -29,9 +29,9 @@
         <text class="card-subtitle">纯本地记录，随时断网可用</text>
       </view>
 
-      <!-- 牌局名称 -->
+      <!-- 对局名称 -->
       <view class="form-item">
-        <text class="form-label">牌局名称（选填）</text>
+        <text class="form-label">对局名称（选填）</text>
         <input
           class="text-input"
           value="{{title}}"
@@ -124,7 +124,7 @@
       历史战绩
       <text wx:if="{{historyCount > 0}}" class="count-badge mono-num">{{historyCount}}</text>
     </view>
-    <view class="btn-primary start-btn" bindtap="onStartSession">创建新牌局</view>
+    <view class="btn-primary start-btn" bindtap="onStartSession">创建新对局</view>
   </view>
 
   <!-- 常用玩家选择弹窗 -->

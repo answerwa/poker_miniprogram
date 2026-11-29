@@ -410,7 +410,7 @@ Page({
 
     wx.showModal({
       title: '确认完成结算',
-      content: '确认后本场牌局将归档至「历史战绩」，并结束当前牌桌计分。',
+      content: '确认后本场对局将归档至「历史战绩」，并结束当前桌面计分。',
       confirmText: '确认归档',
       confirmColor: '#2dd48e',
       success: (res) => {
@@ -439,7 +439,7 @@ Page({
     const session = this.data.session;
     if (!session) {
       return {
-        title: '德州扑克桌面计分器 · 纯本地快捷记分',
+        title: '好友桌游计分 · 纯本地快捷记分',
         path: '/pages/home/home',
       };
     }

@@ -309,8 +309,8 @@ assert.equal(
 storage.abandonActiveSession();
 console.log('[PASS] storage.ts 随机分座与中途自动分座测试通过');
 
-// 5. 全量合规红线扫描（严禁敏感词汇及线下场馆抽水联想词）
-const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上'];
+// 5. 全量合规红线扫描（严禁敏感词汇及棋牌/线下场馆联想词）
+const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上', '德州', '牌局', '牌桌'];
 function scanDir(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {

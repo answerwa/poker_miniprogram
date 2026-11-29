@@ -1,5 +1,5 @@
 <view class="table-page" wx:if="{{session}}">
-  <!-- 顶部牌局实时总览条 -->
+  <!-- 顶部对局实时总览条 -->
   <view class="summary-header">
     <view class="summary-stats">
       <view class="stat-col">
@@ -54,7 +54,7 @@
     </block>
 
     <view wx:else class="empty-table">
-      <text class="empty-title">牌桌暂无玩家</text>
+      <text class="empty-title">桌面暂无玩家</text>
       <text class="empty-desc">点击下方「+ 添加玩家」快速入座并开始计分</text>
     </view>
 

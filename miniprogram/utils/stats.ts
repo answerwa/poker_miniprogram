@@ -2,7 +2,7 @@ import type { PlayerCareerStats, Session } from '../types/index';
 import { roundScore } from './format';
 
 /**
- * 基于所有已结算历史牌局，按玩家昵称汇总总胜率、总净胜分与盈亏趋势
+ * 基于所有已结算历史对局，按玩家昵称汇总总胜率、总净胜分与盈亏趋势
  */
 export function computeAllPlayerStats(
   historySessions: Session[]

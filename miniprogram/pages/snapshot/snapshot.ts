@@ -202,7 +202,7 @@ Page({
     const snap = this.data.snapshot;
     if (!snap) {
       return {
-        title: '德州扑克桌面计分器 · 纯本地快捷记分',
+        title: '好友桌游计分 · 纯本地快捷记分',
         path: '/pages/home/home',
       };
     }
@@ -227,14 +227,14 @@ Page({
     wx.reLaunch({ url: '/pages/home/home' });
   },
 
-  /** 接手本场进行中牌局并导入到本地牌桌继续计分 */
+  /** 接手本场进行中对局并导入到本地桌面继续计分 */
   onTakeOverSession() {
     const snap = this.data.snapshot;
     if (!snap || snap.status === 'settled') return;
 
     const existing = getActiveSession();
     const content = existing
-      ? `你本地已有进行中的牌局「${existing.title}」，接手「${snap.title}」将覆盖本地未结算牌局，确认继续吗？`
+      ? `你本地已有进行中的对局「${existing.title}」，接手「${snap.title}」将覆盖本地未结算对局，确认继续吗？`
       : `确认将「${snap.title}」（${snap.players.length}人，总带入 ${this.data.totalBuyInText} 分）导入到本地并接手继续计分吗？`;
 
     wx.showModal({
@@ -245,7 +245,7 @@ Page({
       success: (res) => {
         if (!res.confirm) return;
         importActiveSessionFromSnapshot(snap);
-        wx.showToast({ title: '已接手，正在进入牌桌', icon: 'success' });
+        wx.showToast({ title: '已接手，正在进入桌面', icon: 'success' });
         setTimeout(() => {
           wx.reLaunch({ url: '/pages/table/table' });
         }, 450);

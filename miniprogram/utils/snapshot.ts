@@ -61,7 +61,7 @@ export interface DecodedSnapshot {
 const MAX_SHARED_LOGS = 12;
 
 /**
- * 将当前牌局或已结算牌局编码为适合放入小程序分享 path 的紧凑字符串
+ * 将当前对局或已结算对局编码为适合放入小程序分享 path 的紧凑字符串
  */
 export function encodeSessionSnapshot(
   session: Session,
@@ -188,7 +188,7 @@ export function decodeSessionSnapshot(raw: string | undefined): DecodedSnapshot 
   }
 
   return {
-    title: String(parsed.t || '德州扑克牌局'),
+    title: String(parsed.t || '好友桌游对局'),
     blindLevel: String(parsed.bl || '1/2'),
     baseBuyIn: roundScore(parsed.b),
     status: parsed.s === 1 ? 'settled' : 'active',
@@ -200,7 +200,7 @@ export function decodeSessionSnapshot(raw: string | undefined): DecodedSnapshot 
 }
 
 /**
- * 计算当前牌局距离上次转发战况快照后的未同步变动条数
+ * 计算当前对局距离上次转发战况快照后的未同步变动条数
  */
 export function getUnsyncedShareCount(session: Session | null): number {
   if (!session || session.logs.length === 0) return 0;

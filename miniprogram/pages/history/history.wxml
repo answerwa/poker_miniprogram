@@ -6,7 +6,7 @@
       data-tab="sessions"
       bindtap="onSwitchTab"
     >
-      历史牌局 ({{totalSessionsCount}})
+      历史对局 ({{totalSessionsCount}})
     </view>
     <view
       class="tab-item {{activeTab === 'ranking' ? 'tab-active' : ''}}"
@@ -17,7 +17,7 @@
     </view>
   </view>
 
-  <!-- Tab 1：历史牌局列表 -->
+  <!-- Tab 1：历史对局列表 -->
   <scroll-view scroll-y class="content-scroll" wx:if="{{activeTab === 'sessions'}}">
     <block wx:if="{{sessions.length > 0}}">
       <view
@@ -46,8 +46,8 @@
     </block>
 
     <view wx:else class="empty-box">
-      <text class="empty-title">暂无已结算牌局</text>
-      <text class="empty-desc">完成牌局结算并归档后，战绩将自动记录在这里</text>
+      <text class="empty-title">暂无已结算对局</text>
+      <text class="empty-desc">完成对局结算并归档后，战绩将自动记录在这里</text>
     </view>
   </scroll-view>
 

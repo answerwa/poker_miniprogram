@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "德州扑克桌面计分器",
+  "navigationBarTitleText": "好友桌游计分",
   "usingComponents": {
     "quick-player-picker": "/components/quick-player-picker/quick-player-picker"
   }

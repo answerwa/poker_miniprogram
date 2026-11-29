@@ -68,7 +68,7 @@ export function initStorage(): void {
   }
 }
 
-/** 读取当前进行中的牌局 */
+/** 读取当前进行中的对局 */
 export function getActiveSession(): Session | null {
   const session = adapter.get<Session>(STORAGE_KEYS.ACTIVE_SESSION);
   if (!session || session.status !== 'active') {
@@ -77,7 +77,7 @@ export function getActiveSession(): Session | null {
   return session;
 }
 
-/** 保存当前进行中的牌局 */
+/** 保存当前进行中的对局 */
 export function saveActiveSession(session: Session | null): void {
   if (!session) {
     adapter.remove(STORAGE_KEYS.ACTIVE_SESSION);
@@ -86,19 +86,19 @@ export function saveActiveSession(session: Session | null): void {
   }
 }
 
-/** 读取全部历史已结算牌局（按结算时间倒序） */
+/** 读取全部历史已结算对局（按结算时间倒序） */
 export function getHistorySessions(): Session[] {
   const list = adapter.get<Session[]>(STORAGE_KEYS.HISTORY_SESSIONS);
   if (!Array.isArray(list)) return [];
   return list.sort((a, b) => (b.settledAt ?? b.createdAt) - (a.settledAt ?? a.createdAt));
 }
 
-/** 根据 ID 获取单场历史牌局 */
+/** 根据 ID 获取单场历史对局 */
 export function getHistorySessionById(sessionId: string): Session | null {
   return getHistorySessions().find((s) => s.id === sessionId) ?? null;
 }
 
-/** 删除指定历史牌局 */
+/** 删除指定历史对局 */
 export function deleteHistorySession(sessionId: string): Session[] {
   const next = getHistorySessions().filter((s) => s.id !== sessionId);
   adapter.set(STORAGE_KEYS.HISTORY_SESSIONS, next);
@@ -163,7 +163,7 @@ export interface CreateSessionParams {
   initialPlayerNames?: string[];
 }
 
-/** 创建并持久化新牌局 */
+/** 创建并持久化新对局 */
 export function createSession(params: CreateSessionParams): Session {
   const now = Date.now();
   const baseBuyIn = roundScore(params.baseBuyIn);
@@ -236,18 +236,18 @@ function sortPlayersBySeat(players: Player[]): Player[] {
   return [...activeSeated, ...activeUnseated, ...cashedOut];
 }
 
-/** 牌局进行中新增玩家入座（若本局已分过座，自动随机分配空位或插入下家） */
+/** 对局进行中新增玩家入座（若本局已分过座，自动随机分配空位或插入下家） */
 export function addPlayerToActiveSession(
   rawName: string,
   initialBuyIn?: number
 ): { session: Session | null; error?: string; assignedSeatMessage?: string } {
   const session = getActiveSession();
-  if (!session) return { session: null, error: '当前没有进行中的牌局' };
+  if (!session) return { session: null, error: '当前没有进行中的对局' };
 
   const name = rawName.trim();
   if (!name) return { session, error: '请输入玩家昵称' };
   if (session.players.some((p) => p.name === name)) {
-    return { session, error: `玩家「${name}」已在牌桌中` };
+    return { session, error: `玩家「${name}」已在桌面中` };
   }
 
   const buyIn = roundScore(
@@ -488,7 +488,7 @@ export function recordPlayerCashOut(
   return nextSession;
 }
 
-/** 判断当前牌局是否存在可撤销的流水（交接前锁定流水不可撤销） */
+/** 判断当前对局是否存在可撤销的流水（交接前锁定流水不可撤销） */
 export function canUndoActiveSession(session: Session | null): boolean {
   if (!session || session.logs.length === 0) return false;
   const top = session.logs[session.logs.length - 1];
@@ -543,7 +543,7 @@ export function removePlayerFromActiveSession(playerId: string): Session | null 
   return nextSession;
 }
 
-/** 确认结算：固化最终积分与划转方案，归档至历史战绩并清空当前牌局 */
+/** 确认结算：固化最终积分与划转方案，归档至历史战绩并清空当前对局 */
 export function settleActiveSession(
   finalPlayers: Player[],
   transfers: SettlementTransfer[],
@@ -600,7 +600,7 @@ export function settleActiveSession(
   return settledSession;
 }
 
-/** 记录当前牌局已转发战况快照，用于清零「未同步变动」提醒 */
+/** 记录当前对局已转发战况快照，用于清零「未同步变动」提醒 */
 export function markActiveSessionShared(): Session | null {
   const session = getActiveSession();
   if (!session) return null;
@@ -616,7 +616,7 @@ export function markActiveSessionShared(): Session | null {
   return nextSession;
 }
 
-/** 从战况快照导入并接手为本地进行中牌局（用于原记分人提前离场移交） */
+/** 从战况快照导入并接手为本地进行中对局（用于原记分人提前离场移交） */
 export function importActiveSessionFromSnapshot(
   decoded: DecodedSnapshot
 ): Session {
@@ -673,7 +673,7 @@ export function importActiveSessionFromSnapshot(
   return session;
 }
 
-/** 放弃当前未结算牌局 */
+/** 放弃当前未结算对局 */
 export function abandonActiveSession(): void {
   saveActiveSession(null);
 }

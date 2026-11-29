@@ -17,7 +17,7 @@ Page({
     activeTotalBuyIn: '0',
     historyCount: 0,
 
-    // 新牌局配置表单
+    // 新对局配置表单
     title: '',
     defaultTitlePlaceholder: getDefaultSessionTitle(),
     blindPresets: BLIND_PRESETS,
@@ -36,7 +36,7 @@ Page({
   },
 
   onLoad() {
-    // 后台被系统回收重启后，若存在进行中牌局则自动恢复直达牌桌
+    // 后台被系统回收重启后，若存在进行中对局则自动恢复直达桌面
     const active = getActiveSession();
     if (active && !this.data.hasAutoRecovered) {
       this.setData({ hasAutoRecovered: true });
@@ -132,7 +132,7 @@ Page({
 
   onAbandonActive() {
     wx.showModal({
-      title: '放弃当前牌局',
+      title: '放弃当前对局',
       content: '放弃后当前未结算的计分记录将被清空且无法恢复，确认放弃吗？',
       confirmText: '确认放弃',
       confirmColor: '#f26c6c',
@@ -140,7 +140,7 @@ Page({
         if (res.confirm) {
           abandonActiveSession();
           this.refreshState();
-          wx.showToast({ title: '已清空当前牌局', icon: 'none' });
+          wx.showToast({ title: '已清空当前对局', icon: 'none' });
         }
       },
     });
@@ -169,8 +169,8 @@ Page({
 
     if (this.data.activeSession) {
       wx.showModal({
-        title: '存在进行中的牌局',
-        content: '开启新牌局将覆盖当前未结算牌局，建议先完成结算或继续当前牌局。确认覆盖吗？',
+        title: '存在进行中的对局',
+        content: '开启新对局将覆盖当前未结算对局，建议先完成结算或继续当前对局。确认覆盖吗？',
         confirmText: '覆盖开局',
         confirmColor: '#f26c6c',
         success: (res) => {

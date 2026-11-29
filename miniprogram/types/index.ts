@@ -1,4 +1,4 @@
-/** 牌局状态 */
+/** 对局状态 */
 export type SessionStatus = 'active' | 'settled';
 
 /** 流水操作类型 */
@@ -43,7 +43,7 @@ export interface Player {
   cashOut: number | null;
   /** 是否已完成结账（含提前结账） */
   isCashedOut: boolean;
-  /** 牌桌座位号（1 开始，未分座时为 undefined） */
+  /** 桌面座位号（1 开始，未分座时为 undefined） */
   seatNumber?: number;
 }
 
@@ -79,7 +79,7 @@ export interface SettlementTransfer {
   amount: number;
 }
 
-/** 牌局模型 */
+/** 对局模型 */
 export interface Session {
   id: string;
   title: string;

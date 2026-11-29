@@ -169,7 +169,7 @@ Page({
     const session = this.data.session;
     if (!session) {
       return {
-        title: '德州扑克桌面计分器 · 纯本地快捷记分',
+        title: '好友桌游计分 · 纯本地快捷记分',
         path: '/pages/home/home',
       };
     }

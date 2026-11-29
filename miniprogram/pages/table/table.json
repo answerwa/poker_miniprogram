@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "牌桌计分",
+  "navigationBarTitleText": "桌面计分",
   "usingComponents": {
     "player-card": "/components/player-card/player-card",
     "numeric-modal": "/components/numeric-modal/numeric-modal",
