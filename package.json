@@ -2,7 +2,7 @@
   "name": "poker-table-scorer",
   "version": "1.0.0",
   "private": true,
-  "description": "纯前端本地存储的德州扑克桌面计分器微信小程序",
+  "description": "纯前端本地存储的好友桌游计分微信小程序",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test:core": "node scripts/test-core.mjs"

@@ -1,5 +1,5 @@
 {
-  "description": "德州扑克桌面计分器（纯前端本地存储）",
+  "description": "好友桌游计分（纯前端本地存储）",
   "packOptions": {
     "ignore": [
       {
@@ -47,7 +47,7 @@
   "simulatorType": "wechat",
   "simulatorPluginLibVersion": {},
   "libVersion": "3.5.0",
-  "appid": "wx92c6e78961c98f09",
+  "appid": "wx7fec8ed449f70a07",
   "editorSetting": {
     "tabIndent": "insertSpaces",
     "tabSize": 2
