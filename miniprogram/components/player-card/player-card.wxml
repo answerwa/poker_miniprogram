@@ -6,6 +6,7 @@
       <view class="name-wrap">
         <view class="name-row">
           <text class="player-name">{{player.name}}</text>
+          <text wx:if="{{seatLabel}}" class="seat-tag mono-num">{{seatLabel}}</text>
           <text wx:if="{{player.isCashedOut}}" class="status-tag status-done">已提前结账</text>
           <text wx:else class="status-tag status-active">计分中</text>
         </view>

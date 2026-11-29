@@ -16,6 +16,7 @@ Component({
   },
   data: {
     avatarText: '',
+    seatLabel: '',
     handsText: '0',
     totalBuyInText: '0',
     cashOutText: '0',
@@ -31,8 +32,17 @@ Component({
       const cashOut = player.cashOut === null || player.cashOut === undefined ? null : Number(player.cashOut);
       const net = cashOut !== null ? roundScore(cashOut - totalBuyIn) : 0;
 
+      const seatNum =
+        !player.isCashedOut && typeof player.seatNumber === 'number'
+          ? player.seatNumber
+          : null;
+
       this.setData({
-        avatarText: String(player.name).trim().slice(0, 1).toUpperCase(),
+        avatarText:
+          seatNum !== null
+            ? String(seatNum)
+            : String(player.name).trim().slice(0, 1).toUpperCase(),
+        seatLabel: seatNum !== null ? `${seatNum}号位` : '',
         handsText: formatHands(totalBuyIn, baseBuyIn),
         totalBuyInText: formatScore(totalBuyIn),
         cashOutText: cashOut !== null ? formatScore(cashOut) : '-',

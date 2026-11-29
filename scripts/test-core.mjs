@@ -275,6 +275,40 @@ assert.equal(storage.canUndoActiveSession(storage.getActiveSession()), false);
 storage.abandonActiveSession();
 console.log('[PASS] snapshot.ts & storage.ts 移交记分卡片与一键接手测试通过');
 
+// 4.7 测试随机分座与中途加入自动分座（满桌插下家 + 离桌空位补入）
+storage.createSession({
+  title: '随机分座测试局',
+  blindLevel: '1/2',
+  baseBuyIn: 200,
+  initialPlayerNames: ['小王', '小李', '小张', '小赵'],
+});
+const seatRes = storage.randomizeActiveSessionSeats();
+assert.equal(seatRes.seatList.length, 4);
+assert.deepEqual(
+  seatRes.seatList.map((s) => s.seatNumber),
+  [1, 2, 3, 4]
+);
+
+// 满桌中途加入新玩家「小周」：应随机插入某位在桌玩家下家，座位号保持严格 1..5
+const late1 = storage.addPlayerToActiveSession('小周', 200);
+assert.ok(late1.assignedSeatMessage && late1.assignedSeatMessage.includes('下家'));
+const seatsAfterLate1 = late1.session.players
+  .filter((p) => !p.isCashedOut)
+  .map((p) => p.seatNumber);
+assert.deepEqual(seatsAfterLate1, [1, 2, 3, 4, 5]);
+
+// 模拟 2 号位玩家提前结账空出 2 号位，再加入新玩家「小吴」：应优先补入 2 号空位
+const seat2Player = late1.session.players.find((p) => p.seatNumber === 2);
+storage.recordPlayerCashOut(seat2Player.id, 200);
+const late2 = storage.addPlayerToActiveSession('小吴', 200);
+assert.ok(late2.assignedSeatMessage && late2.assignedSeatMessage.includes('2号位'));
+assert.equal(
+  late2.session.players.find((p) => p.name === '小吴').seatNumber,
+  2
+);
+storage.abandonActiveSession();
+console.log('[PASS] storage.ts 随机分座与中途自动分座测试通过');
+
 // 5. 全量合规红线扫描（严禁敏感词汇及线下场馆抽水联想词）
 const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上'];
 function scanDir(dir) {

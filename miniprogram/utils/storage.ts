@@ -225,11 +225,22 @@ export function createSession(params: CreateSessionParams): Session {
   return session;
 }
 
-/** 牌局进行中新增玩家入座 */
+function sortPlayersBySeat(players: Player[]): Player[] {
+  const activeSeated = players
+    .filter((p) => !p.isCashedOut && typeof p.seatNumber === 'number')
+    .sort((a, b) => (a.seatNumber ?? 0) - (b.seatNumber ?? 0));
+  const activeUnseated = players.filter(
+    (p) => !p.isCashedOut && typeof p.seatNumber !== 'number'
+  );
+  const cashedOut = players.filter((p) => p.isCashedOut);
+  return [...activeSeated, ...activeUnseated, ...cashedOut];
+}
+
+/** 牌局进行中新增玩家入座（若本局已分过座，自动随机分配空位或插入下家） */
 export function addPlayerToActiveSession(
   rawName: string,
   initialBuyIn?: number
-): { session: Session | null; error?: string } {
+): { session: Session | null; error?: string; assignedSeatMessage?: string } {
   const session = getActiveSession();
   if (!session) return { session: null, error: '当前没有进行中的牌局' };
 
@@ -244,12 +255,59 @@ export function addPlayerToActiveSession(
   );
   if (buyIn < 0) return { session, error: '带入积分不能为负数' };
 
+  let existingPlayers = session.players.map((p) => ({ ...p }));
+  let assignedSeat: number | undefined;
+  let assignedSeatMessage: string | undefined;
+
+  const activeSeated = existingPlayers
+    .filter((p) => !p.isCashedOut && typeof p.seatNumber === 'number')
+    .sort((a, b) => (a.seatNumber ?? 0) - (b.seatNumber ?? 0));
+
+  if (activeSeated.length > 0) {
+    const occupiedSet = new Set(activeSeated.map((p) => p.seatNumber as number));
+    const maxSeat = Math.max(
+      ...existingPlayers.map((p) => p.seatNumber ?? 0),
+      activeSeated.length
+    );
+
+    const vacantSeats: number[] = [];
+    for (let s = 1; s <= maxSeat; s += 1) {
+      if (!occupiedSet.has(s)) {
+        vacantSeats.push(s);
+      }
+    }
+
+    if (vacantSeats.length > 0) {
+      // 优先从已空出的座位号中随机分配
+      const pickIdx = Math.floor(Math.random() * vacantSeats.length);
+      assignedSeat = vacantSeats[pickIdx];
+      assignedSeatMessage = `${name} 随机入座：${assignedSeat}号位（空位补入）`;
+    } else {
+      // 全员在桌无空位：随机抽取一位在桌玩家，安排在其下家位置
+      const anchorIdx = Math.floor(Math.random() * activeSeated.length);
+      const anchor = activeSeated[anchorIdx];
+      const anchorSeat = anchor.seatNumber as number;
+      const insertSeat = anchorSeat + 1;
+
+      existingPlayers = existingPlayers.map((p) => {
+        if (!p.isCashedOut && typeof p.seatNumber === 'number' && p.seatNumber >= insertSeat) {
+          return { ...p, seatNumber: p.seatNumber + 1 };
+        }
+        return p;
+      });
+
+      assignedSeat = insertSeat;
+      assignedSeatMessage = `${name} 随机入座：${insertSeat}号位（${anchor.name} 下家）`;
+    }
+  }
+
   const player: Player = {
     id: generateId('pl'),
     name,
     totalBuyIn: buyIn,
     cashOut: null,
     isCashedOut: false,
+    ...(assignedSeat !== undefined ? { seatNumber: assignedSeat } : {}),
   };
 
   const nextLogs = [...session.logs];
@@ -269,15 +327,66 @@ export function addPlayerToActiveSession(
     });
   }
 
+  const combinedPlayers = [...existingPlayers, player];
   const nextSession: Session = {
     ...session,
-    players: [...session.players, player],
+    players:
+      assignedSeat !== undefined
+        ? sortPlayersBySeat(combinedPlayers)
+        : combinedPlayers,
     logs: nextLogs,
   };
 
   saveActiveSession(nextSession);
   recordFrequentPlayers([name], false);
-  return { session: nextSession };
+  return { session: nextSession, assignedSeatMessage };
+}
+
+/** 使用 Fisher-Yates 洗牌算法，为当前所有在桌玩家随机分配 1..M 号座位并按座位排序 */
+export function randomizeActiveSessionSeats(): {
+  session: Session | null;
+  seatList: Array<{ seatNumber: number; name: string }>;
+} {
+  const session = getActiveSession();
+  if (!session) return { session: null, seatList: [] };
+
+  const activePlayers = session.players
+    .filter((p) => !p.isCashedOut)
+    .map((p) => ({ ...p }));
+  const cashedOutPlayers = session.players
+    .filter((p) => p.isCashedOut)
+    .map((p) => ({ ...p, seatNumber: undefined }));
+
+  if (activePlayers.length < 2) {
+    return { session, seatList: [] };
+  }
+
+  // Fisher-Yates 均匀随机洗牌
+  for (let i = activePlayers.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = activePlayers[i];
+    activePlayers[i] = activePlayers[j];
+    activePlayers[j] = tmp;
+  }
+
+  const seatedActive = activePlayers.map((p, idx) => ({
+    ...p,
+    seatNumber: idx + 1,
+  }));
+
+  const nextSession: Session = {
+    ...session,
+    players: [...seatedActive, ...cashedOutPlayers],
+  };
+
+  saveActiveSession(nextSession);
+  return {
+    session: nextSession,
+    seatList: seatedActive.map((p) => ({
+      seatNumber: p.seatNumber as number,
+      name: p.name,
+    })),
+  };
 }
 
 /** 为指定玩家追加带入（+1手 / +0.5手 / 自定义带入） */

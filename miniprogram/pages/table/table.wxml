@@ -21,6 +21,9 @@
     <view class="summary-meta-bar">
       <text class="meta-tip">在桌 {{activeCount}} · 结账 {{cashedOutCount}}</text>
       <view class="meta-actions">
+        <view class="seat-trigger" bindtap="onTapRandomSeats">
+          {{hasAssignedSeats ? '座位表' : '随机分座'}}
+        </view>
         <button
           class="share-trigger {{unsyncedShareCount > 0 ? 'share-trigger-pending' : ''}}"
           open-type="share"
@@ -130,6 +133,32 @@
         >
           提前离场？移交本局记分给好友
         </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 随机座位表弹窗 -->
+  <view wx:if="{{showSeatModal}}" class="sheet-mask" bindtap="onCloseSeatModal">
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-header">
+        <text class="sheet-title">本局随机座位表（{{seatList.length}} 人）</text>
+        <text class="sheet-close" bindtap="onCloseSeatModal">关闭</text>
+      </view>
+
+      <scroll-view scroll-y class="seat-scroll">
+        <view class="seat-grid">
+          <view class="seat-cell" wx:for="{{seatList}}" wx:key="seatNumber">
+            <text class="seat-num mono-num">{{item.seatNumber}}号位</text>
+            <text class="seat-player">{{item.name}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <text class="seat-tip">中途新增玩家将自动随机分配空位或插入在桌玩家下家</text>
+
+      <view class="seat-footer">
+        <view class="btn-secondary seat-btn-left" bindtap="onReRandomizeSeats">重新随机</view>
+        <view class="btn-primary seat-btn-right" bindtap="onCopySeatList">复制座位表发群</view>
       </view>
     </view>
   </view>

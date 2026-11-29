@@ -43,6 +43,8 @@ export interface Player {
   cashOut: number | null;
   /** 是否已完成结账（含提前结账） */
   isCashedOut: boolean;
+  /** 牌桌座位号（1 开始，未分座时为 undefined） */
+  seatNumber?: number;
 }
 
 /** 用于精准撤销（Undo）的操作前状态快照 */

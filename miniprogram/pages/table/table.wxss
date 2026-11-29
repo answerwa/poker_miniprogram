@@ -59,7 +59,21 @@
 .meta-actions {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 10rpx;
+}
+
+.seat-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48rpx;
+  padding: 0 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #58a6ff;
+  background-color: rgba(88, 166, 255, 0.14);
+  border: 1rpx solid rgba(88, 166, 255, 0.35);
+  border-radius: 999rpx;
 }
 
 .share-trigger {
@@ -278,4 +292,65 @@
 
 .handover-btn::after {
   border: none;
+}
+
+.seat-scroll {
+  max-height: 48vh;
+}
+
+.seat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.seat-cell {
+  width: calc(50% - 8rpx);
+  background-color: #1c2a23;
+  border: 1rpx solid rgba(88, 166, 255, 0.25);
+  border-radius: 16rpx;
+  padding: 18rpx 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.seat-num {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #58a6ff;
+  background-color: rgba(88, 166, 255, 0.14);
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+}
+
+.seat-player {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #ecf5f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat-tip {
+  display: block;
+  font-size: 22rpx;
+  color: #5d7367;
+  text-align: center;
+  margin: 22rpx 0;
+}
+
+.seat-footer {
+  display: flex;
+  gap: 16rpx;
+}
+
+.seat-btn-left {
+  flex: 1;
+}
+
+.seat-btn-right {
+  flex: 1.5;
 }

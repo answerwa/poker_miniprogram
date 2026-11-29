@@ -7,6 +7,7 @@ import {
   getActiveSession,
   getFrequentPlayers,
   markActiveSessionShared,
+  randomizeActiveSessionSeats,
   recordPlayerBuyIn,
   recordPlayerCashOut,
   undoLastAction,
@@ -49,11 +50,14 @@ Page({
     canUndo: false,
     logCount: 0,
     unsyncedShareCount: 0,
+    hasAssignedSeats: false,
+    seatList: [] as Array<{ seatNumber: number; name: string }>,
     displayLogs: [] as DisplayLog[],
 
     // 弹窗状态
     showPlayerPicker: false,
     showLogsDrawer: false,
+    showSeatModal: false,
 
     // 数值输入弹窗（复用：自定义带入 / 提前结账）
     modalVisible: false,
@@ -96,6 +100,13 @@ Page({
       }));
 
     const unsyncedShareCount = getUnsyncedShareCount(session);
+    const seatList = session.players
+      .filter((p) => !p.isCashedOut && typeof p.seatNumber === 'number')
+      .sort((a, b) => (a.seatNumber ?? 0) - (b.seatNumber ?? 0))
+      .map((p) => ({
+        seatNumber: p.seatNumber as number,
+        name: p.name,
+      }));
 
     this.setData({
       session,
@@ -108,6 +119,8 @@ Page({
       canUndo: canUndoActiveSession(session),
       logCount: session.logs.length,
       unsyncedShareCount,
+      hasAssignedSeats: seatList.length > 0,
+      seatList,
       displayLogs,
     });
   },
@@ -228,14 +241,81 @@ Page({
 
   onAddPlayer(e: WechatMiniprogram.CustomEvent<{ name: string; initialBuyIn: number }>) {
     const { name, initialBuyIn } = e.detail;
-    const { error } = addPlayerToActiveSession(name, initialBuyIn);
+    const { error, assignedSeatMessage } = addPlayerToActiveSession(name, initialBuyIn);
     if (error) {
       wx.showToast({ title: error, icon: 'none' });
       return;
     }
     wx.vibrateShort({ type: 'light' });
     this.syncSession();
-    wx.showToast({ title: `${name} 已入座`, icon: 'none', duration: 900 });
+    if (assignedSeatMessage) {
+      this.setData({ showPlayerPicker: false });
+      wx.showModal({
+        title: '随机分座完成',
+        content: assignedSeatMessage,
+        showCancel: false,
+        confirmText: '知道了',
+        confirmColor: '#2dd48e',
+      });
+    } else {
+      wx.showToast({ title: `${name} 已入座`, icon: 'none', duration: 900 });
+    }
+  },
+
+  /** 随机分座（首次直接洗牌；已分座则打开座位表或二次确认重排） */
+  onTapRandomSeats() {
+    if (this.data.activeCount < 2) {
+      wx.showToast({ title: '至少需要 2 位在桌玩家才能分座', icon: 'none' });
+      return;
+    }
+
+    if (this.data.hasAssignedSeats) {
+      this.setData({ showSeatModal: true });
+      return;
+    }
+
+    this.executeRandomSeats();
+  },
+
+  onReRandomizeSeats() {
+    wx.showModal({
+      title: '重新随机分座',
+      content: '确认重新打乱当前所有在桌玩家的座位号吗？',
+      confirmText: '重新分配',
+      confirmColor: '#f0b94b',
+      success: (res) => {
+        if (res.confirm) {
+          this.executeRandomSeats();
+        }
+      },
+    });
+  },
+
+  executeRandomSeats() {
+    const { seatList } = randomizeActiveSessionSeats();
+    if (seatList.length === 0) return;
+    wx.vibrateShort({ type: 'medium' });
+    this.syncSession();
+    this.setData({ showSeatModal: true });
+  },
+
+  onCloseSeatModal() {
+    this.setData({ showSeatModal: false });
+  },
+
+  onCopySeatList() {
+    const { session, seatList } = this.data;
+    if (!session || seatList.length === 0) return;
+    const lines = [
+      `【${session.title} · 随机座位表】`,
+      ...seatList.map((s) => `${s.seatNumber}号位：${s.name}`),
+    ];
+    wx.setClipboardData({
+      data: lines.join('\n'),
+      success: () => {
+        wx.showToast({ title: '座位表已复制', icon: 'success' });
+      },
+    });
   },
 
   /** 流水抽屉 */
