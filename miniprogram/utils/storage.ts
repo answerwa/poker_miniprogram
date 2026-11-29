@@ -477,6 +477,22 @@ export function settleActiveSession(
   return settledSession;
 }
 
+/** 记录当前牌局已转发战况快照，用于清零「未同步变动」提醒 */
+export function markActiveSessionShared(): Session | null {
+  const session = getActiveSession();
+  if (!session) return null;
+
+  const lastLogId =
+    session.logs.length > 0 ? session.logs[session.logs.length - 1].id : '';
+  const nextSession: Session = {
+    ...session,
+    lastSharedLogCount: session.logs.length,
+    lastSharedLastLogId: lastLogId,
+  };
+  saveActiveSession(nextSession);
+  return nextSession;
+}
+
 /** 放弃当前未结算牌局 */
 export function abandonActiveSession(): void {
   saveActiveSession(null);

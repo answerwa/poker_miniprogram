@@ -73,7 +73,19 @@ assert.equal(undo1.session.players.find((p) => p.id === pLi.id).cashOut, null);
 const undo2 = storage.undoLastAction();
 assert.equal(undo2.undoneLog.type, 'rebuy');
 assert.equal(undo2.session.players.find((p) => p.id === pZhang.id).totalBuyIn, 200);
-console.log('[PASS] storage.ts 牌局持久化与 Undo 精准回滚测试通过');
+
+// 验证未同步转发提醒计数：未转发过 -> 转发清零 -> 追加带入 -> 撤销再记分
+assert.equal(snapshot.getUnsyncedShareCount(storage.getActiveSession()), 4);
+const shared = storage.markActiveSessionShared();
+assert.equal(snapshot.getUnsyncedShareCount(shared), 0);
+const afterBuyIn = storage.recordPlayerBuyIn(pZhang.id, 200);
+assert.equal(snapshot.getUnsyncedShareCount(afterBuyIn), 1);
+storage.undoLastAction();
+assert.equal(snapshot.getUnsyncedShareCount(storage.getActiveSession()), 0);
+const afterRebuyAgain = storage.recordPlayerBuyIn(pZhang.id, 100);
+assert.equal(snapshot.getUnsyncedShareCount(afterRebuyAgain), 1);
+storage.undoLastAction();
+console.log('[PASS] storage.ts 牌局持久化、Undo 回滚与未同步转发计数测试通过');
 
 // 2. 测试差额平账（均摊 & 按盈利比例）严格零和
 const unbalancedPlayers = [

@@ -64,6 +64,10 @@ export interface Session {
   settledAt: number | null;
   /** 结算完成后固化保存的划转方案，便于历史复盘 */
   transfers?: SettlementTransfer[];
+  /** 上次转发战况快照时的流水条数（用于未同步变动提醒） */
+  lastSharedLogCount?: number;
+  /** 上次转发战况快照时的最后一条流水 ID（兼容撤销后再记分场景） */
+  lastSharedLastLogId?: string;
 }
 
 /** 历史常用玩家库条目 */

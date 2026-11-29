@@ -1,10 +1,11 @@
 import { FrequentPlayer, Log, Player, Session } from '../../types/index';
 import { formatHands, formatScore, formatTime, roundScore } from '../../utils/format';
-import { buildShareCardPayload } from '../../utils/snapshot';
+import { buildShareCardPayload, getUnsyncedShareCount } from '../../utils/snapshot';
 import {
   addPlayerToActiveSession,
   getActiveSession,
   getFrequentPlayers,
+  markActiveSessionShared,
   recordPlayerBuyIn,
   recordPlayerCashOut,
   undoLastAction,
@@ -45,6 +46,7 @@ Page({
     frequentPlayers: [] as FrequentPlayer[],
     canUndo: false,
     logCount: 0,
+    unsyncedShareCount: 0,
     displayLogs: [] as DisplayLog[],
 
     // 弹窗状态
@@ -90,6 +92,8 @@ Page({
         type: lg.type,
       }));
 
+    const unsyncedShareCount = getUnsyncedShareCount(session);
+
     this.setData({
       session,
       totalBuyInText: formatScore(totalBuyIn),
@@ -100,6 +104,7 @@ Page({
       frequentPlayers: getFrequentPlayers(),
       canUndo: session.logs.length > 0,
       logCount: session.logs.length,
+      unsyncedShareCount,
       displayLogs,
     });
   },
@@ -260,6 +265,9 @@ Page({
         path: '/pages/home/home',
       };
     }
-    return buildShareCardPayload(session);
+    const payload = buildShareCardPayload(session);
+    markActiveSessionShared();
+    this.setData({ unsyncedShareCount: 0 });
+    return payload;
   },
 });

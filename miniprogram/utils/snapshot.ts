@@ -142,6 +142,29 @@ export function decodeSessionSnapshot(raw: string | undefined): DecodedSnapshot 
 }
 
 /**
+ * 计算当前牌局距离上次转发战况快照后的未同步变动条数
+ */
+export function getUnsyncedShareCount(session: Session | null): number {
+  if (!session || session.logs.length === 0) return 0;
+
+  if (session.lastSharedLogCount === undefined) {
+    return session.logs.length;
+  }
+
+  const diffCount = Math.abs(session.logs.length - session.lastSharedLogCount);
+  if (diffCount > 0) {
+    return diffCount;
+  }
+
+  const lastLogId = session.logs[session.logs.length - 1].id;
+  if (lastLogId !== (session.lastSharedLastLogId ?? '')) {
+    return 1;
+  }
+
+  return 0;
+}
+
+/**
  * 构造分享卡片配置（标题 + 路径）
  */
 export function buildShareCardPayload(session: Session): {

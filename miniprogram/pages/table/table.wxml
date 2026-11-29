@@ -21,7 +21,13 @@
     <view class="summary-meta-bar">
       <text class="meta-tip">在桌 {{activeCount}} · 结账 {{cashedOutCount}}</text>
       <view class="meta-actions">
-        <button class="share-trigger" open-type="share">转发战况</button>
+        <button
+          class="share-trigger {{unsyncedShareCount > 0 ? 'share-trigger-pending' : ''}}"
+          open-type="share"
+        >
+          <text>转发战况</text>
+          <text wx:if="{{unsyncedShareCount > 0}}" class="share-pending-badge mono-num">+{{unsyncedShareCount}}</text>
+        </button>
         <view class="log-trigger" bindtap="onOpenLogs">
           <text>流水</text>
           <text class="log-badge mono-num">{{logCount}}</text>

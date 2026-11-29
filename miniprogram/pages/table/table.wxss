@@ -63,14 +63,41 @@
 }
 
 .share-trigger {
-  margin: 0;
-  padding: 6rpx 18rpx;
-  line-height: 1.45;
+  width: auto !important;
+  min-height: 0 !important;
+  height: 48rpx;
+  margin: 0 !important;
+  padding: 0 18rpx !important;
+  line-height: 48rpx;
   font-size: 22rpx;
   font-weight: 600;
   color: #2dd48e;
   background-color: rgba(45, 212, 142, 0.14);
   border: 1rpx solid rgba(45, 212, 142, 0.35);
+  border-radius: 999rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+
+.share-trigger-pending {
+  color: #f0b94b;
+  background-color: rgba(240, 185, 75, 0.16);
+  border-color: rgba(240, 185, 75, 0.5);
+}
+
+.share-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30rpx;
+  line-height: 30rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  background-color: #f0b94b;
+  color: #0d1310;
+  padding: 0 10rpx;
   border-radius: 999rpx;
 }
 
@@ -79,13 +106,14 @@
 }
 
 .log-trigger {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  height: 48rpx;
   gap: 8rpx;
   font-size: 22rpx;
   color: #d6e8de;
   background-color: #1c2a23;
-  padding: 6rpx 16rpx;
+  padding: 0 18rpx;
   border-radius: 999rpx;
 }
 
