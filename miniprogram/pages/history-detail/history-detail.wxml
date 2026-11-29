@@ -4,7 +4,10 @@
     <view class="card header-card">
       <view class="h-top">
         <text class="h-title">{{session.title}}</text>
-        <text class="h-blind mono-num">{{session.blindLevel}}</text>
+        <view class="h-badges">
+          <text class="h-blind mono-num">{{session.blindLevel}}</text>
+          <button class="h-share-btn" open-type="share">转发卡片</button>
+        </view>
       </view>
       <text class="h-date mono-num">结算时间：{{dateText}}</text>
       <view class="h-stats">

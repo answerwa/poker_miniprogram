@@ -10,6 +10,7 @@ import {
   calculateOptimalTransfers,
   generateTextReport,
 } from '../../utils/settlement';
+import { buildShareCardPayload } from '../../utils/snapshot';
 import {
   deleteHistorySession,
   getHistorySessionById,
@@ -135,5 +136,17 @@ Page({
         }
       },
     });
+  },
+
+  /** 转发历史单场战报卡片到微信群 */
+  onShareAppMessage() {
+    const session = this.data.session;
+    if (!session) {
+      return {
+        title: '德州扑克桌面计分器 · 纯本地快捷记分',
+        path: '/pages/home/home',
+      };
+    }
+    return buildShareCardPayload(session);
   },
 });

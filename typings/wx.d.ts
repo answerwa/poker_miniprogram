@@ -19,6 +19,14 @@ declare function Page<D extends Record<string, any>, M extends Record<string, an
     onHide?: () => void;
     onUnload?: () => void;
     onPullDownRefresh?: () => void;
+    onShareAppMessage?: (options?: {
+      from: 'button' | 'menu';
+      target?: any;
+    }) => {
+      title?: string;
+      path?: string;
+      imageUrl?: string;
+    };
     setData?: (data: Partial<D> & Record<string, any>, callback?: () => void) => void;
   } & M &
     ThisType<{ data: D; setData: (data: Record<string, any>, callback?: () => void) => void } & M>

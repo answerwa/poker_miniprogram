@@ -98,8 +98,11 @@
     <!-- 纯文本战报预览 -->
     <view wx:if="{{reportText}}" class="card section-card">
       <view class="section-head">
-        <text class="section-title">纯文本战报预览</text>
-        <text class="copy-mini-btn" bindtap="onCopyReport">一键复制</text>
+        <text class="section-title">战报预览</text>
+        <view class="report-actions">
+          <button class="share-card-btn" open-type="share">转发卡片到群</button>
+          <text class="copy-mini-btn" bindtap="onCopyReport">复制文本</text>
+        </view>
       </view>
       <text class="report-preview" selectable="{{true}}">{{reportText}}</text>
     </view>

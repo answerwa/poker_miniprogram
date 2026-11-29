@@ -1,0 +1,139 @@
+<view class="snapshot-page">
+  <!-- 快照失效兜底 -->
+  <view wx:if="{{invalid}}" class="invalid-box">
+    <text class="invalid-title">战况快照数据无效或已损坏</text>
+    <text class="invalid-desc">请让记录人重新转发最新的战况卡片，或直接开启你的新牌局</text>
+    <view class="btn-primary invalid-btn" bindtap="onStartOwnSession">进入桌面计分器</view>
+  </view>
+
+  <!-- 正常只读战况看板 -->
+  <block wx:elif="{{snapshot}}">
+    <!-- 顶部快照时间提示条 -->
+    <view class="snapshot-banner {{isSettled ? 'banner-settled' : 'banner-active'}}">
+      <text class="banner-tag">{{isSettled ? '已结算战报' : '进行中快照'}}</text>
+      <text class="banner-time mono-num">更新于 {{snapshotTimeText}} · 只读</text>
+    </view>
+
+    <scroll-view scroll-y class="snapshot-scroll">
+      <!-- 牌局总览卡 -->
+      <view class="card overview-card">
+        <view class="ov-head">
+          <text class="ov-title">{{snapshot.title}}</text>
+          <text class="ov-blind mono-num">{{snapshot.blindLevel}}</text>
+        </view>
+        <view class="ov-grid">
+          <view class="ov-item">
+            <text class="ov-label">总带入积分</text>
+            <text class="ov-val mono-num text-positive">{{totalBuyInText}}</text>
+          </view>
+          <view class="ov-item">
+            <text class="ov-label">总手数 ({{snapshot.baseBuyIn}}/手)</text>
+            <text class="ov-val mono-num">{{totalHandsText}} 手</text>
+          </view>
+          <view class="ov-item">
+            <text class="ov-label">参与人数</text>
+            <text class="ov-val mono-num">{{players.length}} 人</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 玩家带入/战绩明细卡 -->
+      <view class="card section-card">
+        <view class="sec-head">
+          <text class="sec-title">{{isSettled ? '最终战绩排名' : '当前每人带入明细'}}</text>
+          <text class="sec-sub">{{isSettled ? '按净胜排序' : '按带入排序'}}</text>
+        </view>
+
+        <!-- 已结算表头 -->
+        <view wx:if="{{isSettled}}" class="table-head">
+          <text class="col-name">玩家</text>
+          <text class="col-num">带入</text>
+          <text class="col-num">结账</text>
+          <text class="col-num">净胜</text>
+        </view>
+
+        <!-- 进行中表头 -->
+        <view wx:else class="table-head">
+          <text class="col-name">玩家</text>
+          <text class="col-num">手数</text>
+          <text class="col-num">累计带入</text>
+          <text class="col-num">状态</text>
+        </view>
+
+        <view class="table-row" wx:for="{{players}}" wx:key="rank">
+          <view class="col-name name-cell">
+            <text class="rank-idx mono-num">{{item.rank}}</text>
+            <text class="p-name">{{item.name}}</text>
+          </view>
+
+          <block wx:if="{{isSettled}}">
+            <text class="col-num mono-num">{{item.buyInText}}</text>
+            <text class="col-num mono-num">{{item.cashOutText}}</text>
+            <text class="col-num mono-num bold {{item.netClass}}">{{item.netText}}</text>
+          </block>
+
+          <block wx:else>
+            <text class="col-num mono-num">{{item.handsText}}手</text>
+            <text class="col-num mono-num bold">{{item.buyInText}}</text>
+            <view class="col-num">
+              <text wx:if="{{item.isCashedOut}}" class="tag-done mono-num">结 {{item.cashOutText}}</text>
+              <text wx:else class="tag-active">计分中</text>
+            </view>
+          </block>
+        </view>
+      </view>
+
+      <!-- 已结算：展示最优积分划转方案 -->
+      <view wx:if="{{isSettled}}" class="card section-card">
+        <view class="sec-head">
+          <text class="sec-title">最优积分划转方案</text>
+          <text class="sec-sub mono-num">共 {{transfers.length}} 笔</text>
+        </view>
+        <view wx:if="{{transfers.length > 0}}" class="transfer-list">
+          <view class="t-row" wx:for="{{transfers}}" wx:key="index">
+            <view class="t-names">
+              <text class="t-from">{{item.fromPlayerName}}</text>
+              <text class="t-arrow">→</text>
+              <text class="t-to">{{item.toPlayerName}}</text>
+            </view>
+            <text class="t-val mono-num text-positive">{{item.amountText}} 分</text>
+          </view>
+        </view>
+        <view wx:else class="empty-tip">全员收支平衡，无需划转</view>
+      </view>
+
+      <!-- 最近记分流水（方便群友核对最近带入） -->
+      <view wx:if="{{logs.length > 0}}" class="card section-card">
+        <view class="sec-head">
+          <text class="sec-title">近期记分流水</text>
+          <text class="sec-sub">最近 {{logs.length}} 条</text>
+        </view>
+        <view class="log-row" wx:for="{{logs}}" wx:key="id">
+          <view class="log-left">
+            <text class="log-time mono-num">{{item.timeText}}</text>
+            <text class="log-name">{{item.playerName}}</text>
+            <text class="log-type">{{item.actionLabel}}</text>
+          </view>
+          <text class="log-amt mono-num {{item.isCashOut ? 'text-gold' : 'text-positive'}}">
+            {{item.amountText}}
+          </text>
+        </view>
+      </view>
+
+      <view class="snapshot-note">
+        注：此页面为转发时刻的离线快照；如需查看最新变动，可请记录人再次转发战况。
+      </view>
+      <view class="bottom-spacer"></view>
+    </scroll-view>
+
+    <!-- 底部转化操作栏 -->
+    <view class="bottom-bar">
+      <view wx:if="{{isSettled}}" class="btn-secondary left-btn" bindtap="onCopyReport">
+        复制战报
+      </view>
+      <view class="btn-primary right-btn" bindtap="onStartOwnSession">
+        我也要开局计分
+      </view>
+    </view>
+  </block>
+</view>

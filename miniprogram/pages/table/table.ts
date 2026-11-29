@@ -1,5 +1,6 @@
 import { FrequentPlayer, Log, Player, Session } from '../../types/index';
 import { formatHands, formatScore, formatTime, roundScore } from '../../utils/format';
+import { buildShareCardPayload } from '../../utils/snapshot';
 import {
   addPlayerToActiveSession,
   getActiveSession,
@@ -248,5 +249,17 @@ Page({
       return;
     }
     wx.navigateTo({ url: '/pages/settle/settle' });
+  },
+
+  /** 转发当前牌桌战况快照卡片到微信群 */
+  onShareAppMessage() {
+    const session = this.data.session;
+    if (!session) {
+      return {
+        title: '德州扑克桌面计分器 · 纯本地快捷记分',
+        path: '/pages/home/home',
+      };
+    }
+    return buildShareCardPayload(session);
   },
 });

@@ -28,6 +28,28 @@
   color: #ecf5f0;
 }
 
+.h-badges {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.h-share-btn {
+  margin: 0;
+  padding: 4rpx 16rpx;
+  line-height: 1.45;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #f0b94b;
+  background-color: rgba(240, 185, 75, 0.14);
+  border: 1rpx solid rgba(240, 185, 75, 0.35);
+  border-radius: 999rpx;
+}
+
+.h-share-btn::after {
+  border: none;
+}
+
 .h-blind {
   font-size: 22rpx;
   color: #2dd48e;

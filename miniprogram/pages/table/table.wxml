@@ -19,10 +19,13 @@
     </view>
 
     <view class="summary-meta-bar">
-      <text class="meta-tip">在桌 {{activeCount}} 人 · 提前结账 {{cashedOutCount}} 人</text>
-      <view class="log-trigger" bindtap="onOpenLogs">
-        <text>流水记录</text>
-        <text class="log-badge mono-num">{{logCount}}</text>
+      <text class="meta-tip">在桌 {{activeCount}} · 结账 {{cashedOutCount}}</text>
+      <view class="meta-actions">
+        <button class="share-trigger" open-type="share">转发战况</button>
+        <view class="log-trigger" bindtap="onOpenLogs">
+          <text>流水</text>
+          <text class="log-badge mono-num">{{logCount}}</text>
+        </view>
       </view>
     </view>
   </view>

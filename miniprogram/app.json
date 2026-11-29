@@ -4,7 +4,8 @@
     "pages/table/table",
     "pages/settle/settle",
     "pages/history/history",
-    "pages/history-detail/history-detail"
+    "pages/history-detail/history-detail",
+    "pages/snapshot/snapshot"
   ],
   "window": {
     "backgroundTextStyle": "light",

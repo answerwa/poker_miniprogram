@@ -6,6 +6,7 @@ import {
   calculateSettlementSummary,
   generateTextReport,
 } from '../../utils/settlement';
+import { buildShareCardPayload } from '../../utils/snapshot';
 import { getActiveSession, settleActiveSession } from '../../utils/storage';
 
 interface SettlePlayerRow {
@@ -316,5 +317,24 @@ Page({
         }
       },
     });
+  },
+
+  /** 转发本场结算战报卡片到微信群 */
+  onShareAppMessage() {
+    const session = this.data.session;
+    if (!session) {
+      return {
+        title: '德州扑克桌面计分器 · 纯本地快捷记分',
+        path: '/pages/home/home',
+      };
+    }
+    const players = this.toPlayers(this.data.rows);
+    const snapshotSession: Session = {
+      ...session,
+      status: this.data.allCashedOut && this.data.isBalanced ? 'settled' : 'active',
+      players,
+      settledAt: Date.now(),
+    };
+    return buildShareCardPayload(snapshotSession);
   },
 });

@@ -29,6 +29,7 @@ registerHooks({
 const storage = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/storage.ts')).href);
 const settlement = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/settlement.ts')).href);
 const stats = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/stats.ts')).href);
+const snapshot = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/snapshot.ts')).href);
 
 // 1. 注入内存存储适配器测试完整牌局与 Undo 流程
 const mem = new Map();
@@ -139,6 +140,24 @@ assert.equal(careerStats.length, 4);
 assert.equal(careerStats[0].name, 'A');
 assert.equal(careerStats[0].winRate, 100);
 console.log('[PASS] stats.ts 历史战绩统计与常用玩家库沉淀测试通过');
+
+// 4.5 测试小程序卡片战况快照编解码与容错
+const sharePayload = snapshot.buildShareCardPayload(settled);
+assert.ok(sharePayload.title.includes('周五常规局'));
+assert.ok(sharePayload.path.startsWith('/pages/snapshot/snapshot?d='));
+const encodedParam = sharePayload.path.split('?d=')[1];
+assert.ok(encodedParam.length < 1500, `分享路径参数应保持精简，当前长度 ${encodedParam.length}`);
+
+// 同时验证未解码（编码态）与微信自动解码态
+const decodedFromEncoded = snapshot.decodeSessionSnapshot(encodedParam);
+const decodedFromRawJson = snapshot.decodeSessionSnapshot(decodeURIComponent(encodedParam));
+assert.equal(decodedFromEncoded.title, '周五常规局');
+assert.equal(decodedFromEncoded.status, 'settled');
+assert.equal(decodedFromEncoded.players.length, 4);
+assert.deepEqual(decodedFromEncoded.players, decodedFromRawJson.players);
+assert.equal(snapshot.decodeSessionSnapshot('corrupted%%%data'), null);
+assert.equal(snapshot.decodeSessionSnapshot(undefined), null);
+console.log('[PASS] snapshot.ts 小程序卡片快照编解码与容错测试通过');
 
 // 5. 全量合规红线扫描（严禁敏感词汇）
 const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注'];

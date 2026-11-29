@@ -1,0 +1,195 @@
+import type { LogType, Session, SettlementTransfer } from '../../types/index';
+import {
+  formatDateTime,
+  formatHands,
+  formatScore,
+  formatSignedScore,
+  formatTime,
+  roundScore,
+} from '../../utils/format';
+import {
+  calculateOptimalTransfers,
+  generateTextReport,
+} from '../../utils/settlement';
+import {
+  DecodedSnapshot,
+  decodeSessionSnapshot,
+} from '../../utils/snapshot';
+
+interface SnapshotPlayerRow {
+  rank: number;
+  name: string;
+  buyInText: string;
+  handsText: string;
+  isCashedOut: boolean;
+  cashOutText: string;
+  netText: string;
+  netClass: string;
+}
+
+interface SnapshotLogRow {
+  id: string;
+  timeText: string;
+  playerName: string;
+  actionLabel: string;
+  amountText: string;
+  isCashOut: boolean;
+}
+
+function getLogLabel(type: LogType): string {
+  switch (type) {
+    case 'buyin':
+      return '初始带入';
+    case 'rebuy':
+      return '追加带入';
+    case 'cashout':
+      return '提前结账';
+    case 'adjust':
+      return '系统平账';
+    default:
+      return '记录';
+  }
+}
+
+Page({
+  data: {
+    invalid: false,
+    rawParam: '',
+    snapshot: null as DecodedSnapshot | null,
+    isSettled: false,
+    snapshotTimeText: '',
+    totalBuyInText: '0',
+    totalHandsText: '0',
+    players: [] as SnapshotPlayerRow[],
+    transfers: [] as Array<{
+      fromPlayerName: string;
+      toPlayerName: string;
+      amountText: string;
+    }>,
+    logs: [] as SnapshotLogRow[],
+    reportText: '',
+  },
+
+  onLoad(query: Record<string, string | undefined>) {
+    const raw = query.d;
+    const decoded = decodeSessionSnapshot(raw);
+    if (!decoded) {
+      this.setData({ invalid: true });
+      return;
+    }
+
+    wx.setNavigationBarTitle({ title: decoded.title });
+
+    const isSettled = decoded.status === 'settled';
+    const totalBuyIn = decoded.players.reduce((sum, p) => sum + p.totalBuyIn, 0);
+
+    // 已结算按净胜分降序，进行中按累计带入降序
+    const sorted = [...decoded.players].sort((a, b) => {
+      if (isSettled) {
+        const netA = (a.cashOut ?? 0) - a.totalBuyIn;
+        const netB = (b.cashOut ?? 0) - b.totalBuyIn;
+        return netB - netA;
+      }
+      return b.totalBuyIn - a.totalBuyIn;
+    });
+
+    const players: SnapshotPlayerRow[] = sorted.map((p, idx) => {
+      const cashOut = p.cashOut;
+      const net = cashOut !== null ? roundScore(cashOut - p.totalBuyIn) : 0;
+      return {
+        rank: idx + 1,
+        name: p.name,
+        buyInText: formatScore(p.totalBuyIn),
+        handsText: formatHands(p.totalBuyIn, decoded.baseBuyIn),
+        isCashedOut: p.isCashedOut,
+        cashOutText: cashOut !== null ? formatScore(cashOut) : '-',
+        netText: cashOut !== null ? formatSignedScore(net) : '--',
+        netClass:
+          cashOut === null
+            ? 'text-muted'
+            : net > 0
+            ? 'text-positive'
+            : net < 0
+            ? 'text-negative'
+            : 'text-secondary',
+      };
+    });
+
+    let transfers: SettlementTransfer[] = [];
+    let reportText = '';
+    if (isSettled) {
+      transfers = calculateOptimalTransfers(decoded.players);
+      const fakeSession: Session = {
+        id: 'snapshot',
+        title: decoded.title,
+        blindLevel: decoded.blindLevel,
+        baseBuyIn: decoded.baseBuyIn,
+        status: 'settled',
+        players: decoded.players,
+        logs: [],
+        createdAt: decoded.snapshotAt,
+        settledAt: decoded.snapshotAt,
+        transfers,
+      };
+      reportText = generateTextReport(fakeSession, transfers);
+    }
+
+    const logs: SnapshotLogRow[] = [...decoded.recentLogs]
+      .reverse()
+      .map((lg) => ({
+        id: lg.id,
+        timeText: formatTime(lg.timestamp),
+        playerName: lg.playerName,
+        actionLabel: getLogLabel(lg.type),
+        amountText: `${lg.type === 'cashout' ? '剩余 ' : '+'}${formatScore(lg.amount)}`,
+        isCashOut: lg.type === 'cashout',
+      }));
+
+    this.setData({
+      rawParam: raw ?? '',
+      snapshot: decoded,
+      isSettled,
+      snapshotTimeText: formatDateTime(decoded.snapshotAt),
+      totalBuyInText: formatScore(totalBuyIn),
+      totalHandsText: formatHands(totalBuyIn, decoded.baseBuyIn),
+      players,
+      transfers: transfers.map((t) => ({
+        fromPlayerName: t.fromPlayerName,
+        toPlayerName: t.toPlayerName,
+        amountText: formatScore(t.amount),
+      })),
+      logs,
+      reportText,
+    });
+  },
+
+  /** 支持群友二次转发该快照卡片 */
+  onShareAppMessage() {
+    const snap = this.data.snapshot;
+    if (!snap) {
+      return {
+        title: '德州扑克桌面计分器 · 纯本地快捷记分',
+        path: '/pages/home/home',
+      };
+    }
+    const suffix = this.data.isSettled ? '点击查看完整战报与划转' : '点击查看当前带入明细';
+    return {
+      title: `【${snap.title}】${snap.players.length}人 · 总带入 ${this.data.totalBuyInText} 分，${suffix}`,
+      path: `/pages/snapshot/snapshot?d=${encodeURIComponent(this.data.rawParam)}`,
+    };
+  },
+
+  onCopyReport() {
+    if (!this.data.reportText) return;
+    wx.setClipboardData({
+      data: this.data.reportText,
+      success: () => {
+        wx.showToast({ title: '战报已复制', icon: 'success' });
+      },
+    });
+  },
+
+  onStartOwnSession() {
+    wx.reLaunch({ url: '/pages/home/home' });
+  },
+});
