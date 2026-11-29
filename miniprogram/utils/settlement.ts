@@ -4,6 +4,9 @@ import type {
   Session,
   SettlementSummary,
   SettlementTransfer,
+  VenueSplitConfig,
+  VenueSplitMode,
+  VenueSplitShare,
 } from '../types/index';
 import {
   SCORE_SCALE,
@@ -152,16 +155,128 @@ export function applyDiffAdjustment(
 }
 
 /**
+ * 计算公用积分分摊明细：
+ * - profitThreshold <= 0：所有净胜 > 0 的正分玩家参与
+ * - profitThreshold > 0：仅净胜 >= profitThreshold 的玩家参与
+ * - 支持按人数均摊（equal）或按净胜比例分摊（profit_ratio），保证分摊总和严格等于 totalAmount
+ */
+export function calculateVenueSplitShares(
+  players: Player[],
+  totalAmount: number,
+  profitThreshold: number,
+  splitMode: VenueSplitMode
+): VenueSplitShare[] {
+  const totalScaled = Math.round(totalAmount * SCORE_SCALE);
+  if (totalScaled <= 0 || players.length === 0) {
+    return [];
+  }
+
+  const thresholdScaled = Math.round(Math.max(0, profitThreshold) * SCORE_SCALE);
+
+  const eligible = players
+    .map((p) => ({
+      player: p,
+      netScaled: Math.round(((p.cashOut ?? 0) - p.totalBuyIn) * SCORE_SCALE),
+    }))
+    .filter((item) =>
+      thresholdScaled > 0
+        ? item.netScaled >= thresholdScaled
+        : item.netScaled > 0
+    )
+    .sort((a, b) => b.netScaled - a.netScaled);
+
+  if (eligible.length === 0) {
+    return [];
+  }
+
+  if (splitMode === 'profit_ratio') {
+    const totalProfitScaled = eligible.reduce((sum, item) => sum + item.netScaled, 0);
+    const items = eligible.map((item) => {
+      const exact = (totalScaled * item.netScaled) / totalProfitScaled;
+      const base = Math.trunc(exact);
+      return {
+        player: item.player,
+        netScaled: item.netScaled,
+        base,
+        remainder: exact - base,
+      };
+    });
+
+    let left = totalScaled - items.reduce((sum, it) => sum + it.base, 0);
+    items.sort((a, b) => b.remainder - a.remainder || b.netScaled - a.netScaled);
+    let cursor = 0;
+    while (left > 0) {
+      items[cursor % items.length].base += 1;
+      left -= 1;
+      cursor += 1;
+    }
+
+    return items
+      .sort((a, b) => b.netScaled - a.netScaled)
+      .map((it) => ({
+        playerId: it.player.id,
+        playerName: it.player.name,
+        amount: it.base / SCORE_SCALE,
+      }));
+  }
+
+  // 均摊模式
+  const count = eligible.length;
+  const baseShare = Math.trunc(totalScaled / count);
+  let remainder = totalScaled - baseShare * count;
+
+  return eligible.map((item) => {
+    let shareScaled = baseShare;
+    if (remainder > 0) {
+      shareScaled += 1;
+      remainder -= 1;
+    }
+    return {
+      playerId: item.player.id,
+      playerName: item.player.name,
+      amount: shareScaled / SCORE_SCALE,
+    };
+  });
+}
+
+/**
  * 最优积分划转算法：
  * 阶段 1：等额直消剪枝（1 笔消除 2 位玩家）
  * 阶段 2：最大额贪心匹配（严格保证总笔数 <= N - 1）
+ * 若启用了公用积分分摊，将自动扣除参与者的分摊积分并计入指定归属人或「公用积分池」
  */
-export function calculateOptimalTransfers(players: Player[]): SettlementTransfer[] {
+export function calculateOptimalTransfers(
+  players: Player[],
+  venueSplit?: VenueSplitConfig
+): SettlementTransfer[] {
   const creditors: BalanceNode[] = [];
   const debtors: BalanceNode[] = [];
 
+  const shareMap = new Map<string, number>();
+  let totalVenueScaled = 0;
+  if (venueSplit && venueSplit.enabled && venueSplit.shares.length > 0) {
+    for (const sh of venueSplit.shares) {
+      const scaled = Math.round(sh.amount * SCORE_SCALE);
+      shareMap.set(sh.playerId, (shareMap.get(sh.playerId) ?? 0) + scaled);
+      totalVenueScaled += scaled;
+    }
+  }
+
+  let payerMatched = false;
   for (const p of players) {
-    const netScaled = Math.round(((p.cashOut ?? 0) - p.totalBuyIn) * SCORE_SCALE);
+    let netScaled = Math.round(((p.cashOut ?? 0) - p.totalBuyIn) * SCORE_SCALE);
+    const deduct = shareMap.get(p.id) ?? 0;
+    netScaled -= deduct;
+
+    if (
+      totalVenueScaled > 0 &&
+      venueSplit?.payerPlayerId &&
+      venueSplit.payerPlayerId === p.id
+    ) {
+      netScaled += totalVenueScaled;
+      payerMatched = true;
+    }
+
     if (netScaled > 0) {
       creditors.push({
         playerId: p.id,
@@ -175,6 +290,15 @@ export function calculateOptimalTransfers(players: Player[]): SettlementTransfer
         scaledAmount: -netScaled,
       });
     }
+  }
+
+  // 未指定在桌归属玩家时，作为「公用积分池」应收节点参与最优划转
+  if (totalVenueScaled > 0 && !payerMatched) {
+    creditors.push({
+      playerId: '__venue__',
+      playerName: venueSplit?.payerName?.trim() || '公用积分池',
+      scaledAmount: totalVenueScaled,
+    });
   }
 
   const transfers: SettlementTransfer[] = [];
@@ -248,14 +372,49 @@ export function generateTextReport(
   lines.push('------------------------------');
   lines.push('战绩排名：');
 
+  const shareLookup = new Map<string, number>();
+  const activeVenueSplit =
+    session.venueSplit &&
+    session.venueSplit.enabled &&
+    session.venueSplit.shares.length > 0
+      ? session.venueSplit
+      : null;
+
+  if (activeVenueSplit) {
+    for (const sh of activeVenueSplit.shares) {
+      shareLookup.set(sh.playerId, sh.amount);
+    }
+  }
+
   rankedPlayers.forEach((p, index) => {
     const cashOut = p.cashOut ?? 0;
     const net = roundScore(cashOut - p.totalBuyIn);
     const hands = formatHands(p.totalBuyIn, session.baseBuyIn);
+    const shareAmt = shareLookup.get(p.id) ?? 0;
+    const shareSuffix = shareAmt > 0 ? `，分摊 -${formatScore(shareAmt)}` : '';
     lines.push(
-      `${index + 1}. ${p.name}：${formatSignedScore(net)} 分（带入 ${formatScore(p.totalBuyIn)}/${hands}手，结账 ${formatScore(cashOut)}）`
+      `${index + 1}. ${p.name}：${formatSignedScore(net)} 分（带入 ${formatScore(p.totalBuyIn)}/${hands}手，结账 ${formatScore(cashOut)}${shareSuffix}）`
     );
   });
+
+  if (activeVenueSplit) {
+    lines.push('------------------------------');
+    const ruleText =
+      activeVenueSplit.profitThreshold > 0
+        ? `净胜 ≥ ${formatScore(activeVenueSplit.profitThreshold)} 分`
+        : '正分玩家';
+    const modeText = activeVenueSplit.splitMode === 'equal' ? '均摊' : '按净胜比例';
+    const payerText = activeVenueSplit.payerName
+      ? `，归属人：${activeVenueSplit.payerName}`
+      : '，归属：公用积分池';
+    lines.push(
+      `公用积分分摊：共 ${formatScore(activeVenueSplit.totalAmount)} 分（${ruleText}${modeText}${payerText}）`
+    );
+    const shareParts = activeVenueSplit.shares.map(
+      (sh) => `${sh.playerName} -${formatScore(sh.amount)}`
+    );
+    lines.push(`分摊明细：${shareParts.join('，')}`);
+  }
 
   lines.push('------------------------------');
   lines.push('最优积分划转方案：');

@@ -38,6 +38,8 @@ Page({
       toPlayerName: string;
       amountText: string;
     }>,
+    venueSplitSummary: '',
+    venueShares: [] as Array<{ playerName: string; amountText: string }>,
     reportText: '',
   },
 
@@ -81,8 +83,30 @@ Page({
     });
 
     const rawTransfers: SettlementTransfer[] =
-      session.transfers ?? calculateOptimalTransfers(session.players);
+      session.transfers ??
+      calculateOptimalTransfers(session.players, session.venueSplit);
     const reportText = generateTextReport(session, rawTransfers);
+
+    let venueSplitSummary = '';
+    let venueShares: Array<{ playerName: string; amountText: string }> = [];
+    if (
+      session.venueSplit &&
+      session.venueSplit.enabled &&
+      session.venueSplit.shares.length > 0
+    ) {
+      const vs = session.venueSplit;
+      const rule =
+        vs.profitThreshold > 0
+          ? `净胜 ≥ ${formatScore(vs.profitThreshold)} 分`
+          : '正分玩家';
+      const mode = vs.splitMode === 'equal' ? '均摊' : '按净胜比例';
+      const payer = vs.payerName ? ` · 归属人：${vs.payerName}` : ' · 归属：公用积分池';
+      venueSplitSummary = `总计 ${formatScore(vs.totalAmount)} 分（${rule}${mode}${payer}）`;
+      venueShares = vs.shares.map((sh) => ({
+        playerName: sh.playerName,
+        amountText: formatScore(sh.amount),
+      }));
+    }
 
     this.setData({
       session,
@@ -95,6 +119,8 @@ Page({
         toPlayerName: t.toPlayerName,
         amountText: formatScore(t.amount),
       })),
+      venueSplitSummary,
+      venueShares,
       reportText,
     });
   },

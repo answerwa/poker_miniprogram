@@ -5,6 +5,7 @@ import type {
   Player,
   Session,
   SettlementTransfer,
+  VenueSplitConfig,
 } from '../types/index';
 import { generateId, getDefaultSessionTitle, roundScore } from './format';
 
@@ -429,7 +430,8 @@ export function removePlayerFromActiveSession(playerId: string): Session | null 
 export function settleActiveSession(
   finalPlayers: Player[],
   transfers: SettlementTransfer[],
-  adjustLogAmount?: number
+  adjustLogAmount?: number,
+  venueSplit?: VenueSplitConfig
 ): Session | null {
   const session = getActiveSession();
   if (!session) return null;
@@ -464,6 +466,10 @@ export function settleActiveSession(
     })),
     logs: nextLogs,
     transfers,
+    venueSplit:
+      venueSplit && venueSplit.enabled && venueSplit.shares.length > 0
+        ? venueSplit
+        : undefined,
   };
 
   const history = getHistorySessions();

@@ -1,9 +1,17 @@
-import { DiffAdjustMode, Player, Session, SettlementTransfer } from '../../types/index';
+import {
+  DiffAdjustMode,
+  Player,
+  Session,
+  SettlementTransfer,
+  VenueSplitConfig,
+  VenueSplitMode,
+} from '../../types/index';
 import { formatHands, formatScore, formatSignedScore, roundScore } from '../../utils/format';
 import {
   applyDiffAdjustment,
   calculateOptimalTransfers,
   calculateSettlementSummary,
+  calculateVenueSplitShares,
   generateTextReport,
 } from '../../utils/settlement';
 import { buildShareCardPayload } from '../../utils/snapshot';
@@ -44,6 +52,23 @@ Page({
     diffStatusClass: 'diff-ok',
     allCashedOut: false,
     isBalanced: false,
+
+    // 公用积分分摊（独立于差账平账）
+    venueEnabled: false,
+    venueAmountInput: '',
+    venueThresholdInput: '0',
+    venueThresholdPresets: [
+      { label: '净胜>0', value: '0' },
+      { label: '≥300', value: '300' },
+      { label: '≥500', value: '500' },
+      { label: '≥1000', value: '1000' },
+    ],
+    venueSplitMode: 'equal' as VenueSplitMode,
+    venuePayerId: '',
+    venuePayerName: '',
+    venueSplitConfig: undefined as VenueSplitConfig | undefined,
+    displayVenueShares: [] as Array<{ playerName: string; amountText: string }>,
+    venueWarning: '',
 
     transfers: [] as SettlementTransfer[],
     displayTransfers: [] as DisplayTransfer[],
@@ -170,10 +195,61 @@ Page({
 
     let transfers: SettlementTransfer[] = [];
     let reportText = '';
+    let venueSplitConfig: VenueSplitConfig | undefined;
+    let displayVenueShares: Array<{ playerName: string; amountText: string }> = [];
+    let venueWarning = '';
+
     if (summary.allCashedOut && summary.isBalanced) {
-      transfers = calculateOptimalTransfers(players);
+      if (this.data.venueEnabled) {
+        const amtNum = Number(this.data.venueAmountInput.trim());
+        const thNum = Number(this.data.venueThresholdInput.trim() || '0');
+        const validAmount =
+          !Number.isNaN(amtNum) && Number.isFinite(amtNum) && amtNum > 0
+            ? roundScore(amtNum)
+            : 0;
+        const validThreshold =
+          !Number.isNaN(thNum) && Number.isFinite(thNum) && thNum > 0
+            ? roundScore(thNum)
+            : 0;
+
+        if (validAmount > 0) {
+          const shares = calculateVenueSplitShares(
+            players,
+            validAmount,
+            validThreshold,
+            this.data.venueSplitMode
+          );
+          if (shares.length === 0) {
+            venueWarning =
+              validThreshold > 0
+                ? `当前无人净胜达到 ≥ ${formatScore(validThreshold)} 分，暂未分摊（可调低门槛）`
+                : '当前无正分玩家，暂未分摊';
+          } else {
+            venueSplitConfig = {
+              enabled: true,
+              totalAmount: validAmount,
+              profitThreshold: validThreshold,
+              splitMode: this.data.venueSplitMode,
+              payerPlayerId: this.data.venuePayerId || undefined,
+              payerName: this.data.venuePayerName || undefined,
+              shares,
+            };
+            displayVenueShares = shares.map((sh) => ({
+              playerName: sh.playerName,
+              amountText: formatScore(sh.amount),
+            }));
+          }
+        }
+      }
+
+      transfers = calculateOptimalTransfers(players, venueSplitConfig);
       reportText = generateTextReport(
-        { ...session, players, settledAt: Date.now() },
+        {
+          ...session,
+          players,
+          settledAt: Date.now(),
+          venueSplit: venueSplitConfig,
+        },
         transfers
       );
     }
@@ -192,6 +268,9 @@ Page({
       diffStatusClass,
       allCashedOut: summary.allCashedOut,
       isBalanced: summary.isBalanced,
+      venueSplitConfig,
+      displayVenueShares,
+      venueWarning,
       transfers,
       displayTransfers,
       reportText,
@@ -269,6 +348,41 @@ Page({
     );
   },
 
+  /** 公用积分分摊开关与参数调整 */
+  onToggleVenueSplit(e: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
+    this.setData({ venueEnabled: Boolean(e.detail.value) }, () =>
+      this.recalculate()
+    );
+  },
+
+  onVenueAmountInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    this.setData({ venueAmountInput: e.detail.value }, () => this.recalculate());
+  },
+
+  onVenueThresholdInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    this.setData({ venueThresholdInput: e.detail.value }, () =>
+      this.recalculate()
+    );
+  },
+
+  onSelectThresholdPreset(e: WechatMiniprogram.CustomEvent) {
+    const val = String(e.currentTarget.dataset.value ?? '0');
+    this.setData({ venueThresholdInput: val }, () => this.recalculate());
+  },
+
+  onSelectVenueSplitMode(e: WechatMiniprogram.CustomEvent) {
+    const mode = e.currentTarget.dataset.mode as VenueSplitMode;
+    this.setData({ venueSplitMode: mode }, () => this.recalculate());
+  },
+
+  onSelectVenuePayer(e: WechatMiniprogram.CustomEvent) {
+    const id = String(e.currentTarget.dataset.id ?? '');
+    const name = String(e.currentTarget.dataset.name ?? '');
+    this.setData({ venuePayerId: id, venuePayerName: name }, () =>
+      this.recalculate()
+    );
+  },
+
   /** 一键复制纯文本战报 */
   onCopyReport() {
     if (!this.data.reportText) {
@@ -305,7 +419,8 @@ Page({
         const settled = settleActiveSession(
           finalPlayers,
           this.data.transfers,
-          this.data.originalDiffBeforeAdjust
+          this.data.originalDiffBeforeAdjust,
+          this.data.venueSplitConfig
         );
         if (settled) {
           wx.showToast({ title: '已归档至历史战绩', icon: 'success' });
@@ -334,6 +449,7 @@ Page({
       status: this.data.allCashedOut && this.data.isBalanced ? 'settled' : 'active',
       players,
       settledAt: Date.now(),
+      venueSplit: this.data.venueSplitConfig,
     };
     return buildShareCardPayload(snapshotSession);
   },

@@ -66,6 +66,8 @@ Page({
       toPlayerName: string;
       amountText: string;
     }>,
+    venueSplitSummary: '',
+    venueShares: [] as Array<{ playerName: string; amountText: string }>,
     logs: [] as SnapshotLogRow[],
     reportText: '',
   },
@@ -117,8 +119,11 @@ Page({
 
     let transfers: SettlementTransfer[] = [];
     let reportText = '';
+    let venueSplitSummary = '';
+    let venueShares: Array<{ playerName: string; amountText: string }> = [];
+
     if (isSettled) {
-      transfers = calculateOptimalTransfers(decoded.players);
+      transfers = calculateOptimalTransfers(decoded.players, decoded.venueSplit);
       const fakeSession: Session = {
         id: 'snapshot',
         title: decoded.title,
@@ -130,8 +135,28 @@ Page({
         createdAt: decoded.snapshotAt,
         settledAt: decoded.snapshotAt,
         transfers,
+        venueSplit: decoded.venueSplit,
       };
       reportText = generateTextReport(fakeSession, transfers);
+
+      if (
+        decoded.venueSplit &&
+        decoded.venueSplit.enabled &&
+        decoded.venueSplit.shares.length > 0
+      ) {
+        const vs = decoded.venueSplit;
+        const rule =
+          vs.profitThreshold > 0
+            ? `净胜 ≥ ${formatScore(vs.profitThreshold)} 分`
+            : '正分玩家';
+        const mode = vs.splitMode === 'equal' ? '均摊' : '按净胜比例';
+        const payer = vs.payerName ? ` · 归属人：${vs.payerName}` : ' · 归属：公用积分池';
+        venueSplitSummary = `总计 ${formatScore(vs.totalAmount)} 分（${rule}${mode}${payer}）`;
+        venueShares = vs.shares.map((sh) => ({
+          playerName: sh.playerName,
+          amountText: formatScore(sh.amount),
+        }));
+      }
     }
 
     const logs: SnapshotLogRow[] = [...decoded.recentLogs]
@@ -158,6 +183,8 @@ Page({
         toPlayerName: t.toPlayerName,
         amountText: formatScore(t.amount),
       })),
+      venueSplitSummary,
+      venueShares,
       logs,
       reportText,
     });

@@ -75,6 +75,119 @@
       </view>
     </view>
 
+    <!-- 公用积分分摊（独立于差账平账，仅达到净胜门槛的玩家参与） -->
+    <view wx:if="{{allCashedOut && isBalanced}}" class="card section-card">
+      <view class="venue-head">
+        <view>
+          <text class="section-title">公用积分分摊（可选）</text>
+          <text class="venue-sub">仅达到净胜门槛的玩家参与分摊，自动计入下方划转</text>
+        </view>
+        <switch
+          checked="{{venueEnabled}}"
+          color="#2dd48e"
+          bindchange="onToggleVenueSplit"
+        />
+      </view>
+
+      <view wx:if="{{venueEnabled}}" class="venue-body">
+        <view class="venue-input-grid">
+          <view class="v-field">
+            <text class="v-label">总分摊积分</text>
+            <input
+              class="v-input mono-num"
+              type="digit"
+              value="{{venueAmountInput}}"
+              placeholder="如 200"
+              placeholder-class="input-ph"
+              bindinput="onVenueAmountInput"
+            />
+          </view>
+          <view class="v-field">
+            <text class="v-label">分摊门槛（净胜 ≥）</text>
+            <input
+              class="v-input mono-num"
+              type="digit"
+              value="{{venueThresholdInput}}"
+              placeholder="0 表示净胜>0"
+              placeholder-class="input-ph"
+              bindinput="onVenueThresholdInput"
+            />
+          </view>
+        </view>
+
+        <!-- 快捷门槛预设 -->
+        <view class="preset-row">
+          <view
+            wx:for="{{venueThresholdPresets}}"
+            wx:key="value"
+            class="v-chip mono-num {{venueThresholdInput === item.value ? 'v-chip-active' : ''}}"
+            data-value="{{item.value}}"
+            bindtap="onSelectThresholdPreset"
+          >
+            {{item.label}}
+          </view>
+        </view>
+
+        <!-- 分摊方式 -->
+        <view class="v-row-block">
+          <text class="v-label">分摊方式</text>
+          <view class="mode-row">
+            <view
+              class="v-chip {{venueSplitMode === 'equal' ? 'v-chip-active' : ''}}"
+              data-mode="equal"
+              bindtap="onSelectVenueSplitMode"
+            >
+              按人数均摊
+            </view>
+            <view
+              class="v-chip {{venueSplitMode === 'profit_ratio' ? 'v-chip-active' : ''}}"
+              data-mode="profit_ratio"
+              bindtap="onSelectVenueSplitMode"
+            >
+              按净胜比例分摊
+            </view>
+          </view>
+        </view>
+
+        <!-- 分摊归属（默认公用积分池，或点选指定归属玩家） -->
+        <view class="v-row-block">
+          <text class="v-label">分摊归属（公用池或指定归属人）</text>
+          <view class="payer-wrap">
+            <view
+              class="payer-pill {{venuePayerId === '' ? 'payer-pill-active' : ''}}"
+              data-id=""
+              data-name=""
+              bindtap="onSelectVenuePayer"
+            >
+              公用积分池
+            </view>
+            <view
+              wx:for="{{rows}}"
+              wx:key="id"
+              class="payer-pill {{venuePayerId === item.id ? 'payer-pill-active' : ''}}"
+              data-id="{{item.id}}"
+              data-name="{{item.name}}"
+              bindtap="onSelectVenuePayer"
+            >
+              {{item.name}}
+            </view>
+          </view>
+        </view>
+
+        <!-- 实时分摊预览或未达线提醒 -->
+        <view wx:if="{{venueWarning}}" class="venue-warn">{{venueWarning}}</view>
+        <view wx:elif="{{displayVenueShares.length > 0}}" class="venue-result">
+          <text class="vr-title">参与分摊（{{displayVenueShares.length}} 人）：</text>
+          <view class="vr-list">
+            <view class="vr-pill" wx:for="{{displayVenueShares}}" wx:key="playerName">
+              <text>{{item.playerName}}</text>
+              <text class="mono-num text-gold"> -{{item.amountText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <!-- 最优积分划转路径（平账后自动展示） -->
     <view wx:if="{{allCashedOut && isBalanced}}" class="card section-card">
       <view class="section-head">

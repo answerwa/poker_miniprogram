@@ -7,6 +7,32 @@ export type LogType = 'buyin' | 'rebuy' | 'cashout' | 'adjust';
 /** 差额平账方式 */
 export type DiffAdjustMode = 'manual' | 'equal' | 'profit_ratio';
 
+/** 公用积分分摊方式 */
+export type VenueSplitMode = 'equal' | 'profit_ratio';
+
+/** 单名玩家的公用积分分摊明细 */
+export interface VenueSplitShare {
+  playerId: string;
+  playerName: string;
+  /** 本人分摊的积分（正数） */
+  amount: number;
+}
+
+/** 公用积分分摊配置与结果 */
+export interface VenueSplitConfig {
+  enabled: boolean;
+  /** 总分摊积分（自定义） */
+  totalAmount: number;
+  /** 分摊门槛（0 表示净胜 > 0 的正分玩家参与；正数如 500 表示净胜 >= 500 参与） */
+  profitThreshold: number;
+  splitMode: VenueSplitMode;
+  /** 可选归属玩家 ID；不填则划转至「公用积分池」 */
+  payerPlayerId?: string;
+  payerName?: string;
+  /** 各参与玩家分摊明细 */
+  shares: VenueSplitShare[];
+}
+
 /** 玩家模型 */
 export interface Player {
   id: string;
@@ -64,6 +90,8 @@ export interface Session {
   settledAt: number | null;
   /** 结算完成后固化保存的划转方案，便于历史复盘 */
   transfers?: SettlementTransfer[];
+  /** 结算时的公用积分分摊记录（可选） */
+  venueSplit?: VenueSplitConfig;
   /** 上次转发战况快照时的流水条数（用于未同步变动提醒） */
   lastSharedLogCount?: number;
   /** 上次转发战况快照时的最后一条流水 ID（兼容撤销后再记分场景） */

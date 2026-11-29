@@ -255,6 +255,147 @@
   font-weight: 700;
 }
 
+/* 公用积分分摊卡片 */
+.venue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.venue-sub {
+  display: block;
+  font-size: 22rpx;
+  color: #8ea398;
+  margin-top: 4rpx;
+}
+
+.venue-body {
+  margin-top: 24rpx;
+  padding-top: 22rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.venue-input-grid {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.v-field {
+  flex: 1;
+}
+
+.v-label {
+  display: block;
+  font-size: 22rpx;
+  color: #8ea398;
+  margin-bottom: 10rpx;
+}
+
+.v-input {
+  height: 74rpx;
+  background-color: #0d1310;
+  border: 1rpx solid rgba(255, 255, 255, 0.14);
+  border-radius: 14rpx;
+  padding: 0 20rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #ecf5f0;
+}
+
+.preset-row,
+.mode-row {
+  display: flex;
+  gap: 12rpx;
+}
+
+.preset-row {
+  margin-bottom: 22rpx;
+}
+
+.v-row-block {
+  margin-bottom: 22rpx;
+}
+
+.v-chip {
+  flex: 1;
+  text-align: center;
+  padding: 12rpx 8rpx;
+  border-radius: 12rpx;
+  background-color: #1c2a23;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  color: #9bb3a7;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+.v-chip-active {
+  background-color: rgba(45, 212, 142, 0.16);
+  border-color: rgba(45, 212, 142, 0.45);
+  color: #2dd48e;
+  font-weight: 600;
+}
+
+.payer-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.payer-pill {
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background-color: #1c2a23;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  color: #9bb3a7;
+  font-size: 22rpx;
+}
+
+.payer-pill-active {
+  background-color: rgba(240, 185, 75, 0.16);
+  border-color: rgba(240, 185, 75, 0.45);
+  color: #f0b94b;
+  font-weight: 600;
+}
+
+.venue-warn {
+  background-color: rgba(240, 185, 75, 0.12);
+  border: 1rpx solid rgba(240, 185, 75, 0.3);
+  border-radius: 14rpx;
+  padding: 16rpx 20rpx;
+  font-size: 24rpx;
+  color: #f0b94b;
+}
+
+.venue-result {
+  background-color: #101915;
+  border: 1rpx solid rgba(45, 212, 142, 0.2);
+  border-radius: 14rpx;
+  padding: 16rpx 20rpx;
+}
+
+.vr-title {
+  display: block;
+  font-size: 22rpx;
+  color: #8ea398;
+  margin-bottom: 10rpx;
+}
+
+.vr-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.vr-pill {
+  font-size: 24rpx;
+  color: #ecf5f0;
+  background-color: #1c2a23;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+}
+
 .transfer-list {
   display: flex;
   flex-direction: column;

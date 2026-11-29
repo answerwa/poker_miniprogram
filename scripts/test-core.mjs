@@ -141,6 +141,76 @@ for (const val of netMap.values()) {
 }
 console.log('[PASS] settlement.ts 最优积分划转算法（等额剪枝 + 小数精度）测试通过');
 
+// 3.5 测试茶水/场地分摊（盈利起摊线 500 + 均摊/按盈利比例 + 垫付人/公账划转零和）
+const teahousePlayers = [
+  { id: '1', name: '张三', totalBuyIn: 200, cashOut: 800, isCashedOut: true }, // +600
+  { id: '2', name: '李四', totalBuyIn: 200, cashOut: 400, isCashedOut: true }, // +200
+  { id: '3', name: '王五', totalBuyIn: 200, cashOut: 0, isCashedOut: true },   // -200
+  { id: '4', name: '赵六', totalBuyIn: 600, cashOut: 0, isCashedOut: true },   // -600
+];
+
+// 起摊线 500：仅张三（+600 >= 500）参与分摊 100 分
+const sharesHighLine = settlement.calculateVenueSplitShares(teahousePlayers, 100, 500, 'equal');
+assert.equal(sharesHighLine.length, 1);
+assert.equal(sharesHighLine[0].playerName, '张三');
+assert.equal(sharesHighLine[0].amount, 100);
+
+// 起摊线 0（全部水上）：张三(+600)与李四(+200)按盈利比例 3:1 分摊 100 分 -> 75 / 25
+const sharesRatio = settlement.calculateVenueSplitShares(teahousePlayers, 100, 0, 'profit_ratio');
+assert.equal(sharesRatio.length, 2);
+assert.equal(sharesRatio[0].amount, 75);
+assert.equal(sharesRatio[1].amount, 25);
+
+// 起摊线 1000：无人达线返回空
+assert.equal(settlement.calculateVenueSplitShares(teahousePlayers, 100, 1000, 'equal').length, 0);
+
+// 公用积分池模式划转验证（张三实收 +500，李四 +200，公用积分池 +100，王五 -200，赵六 -600）
+const venueConfigPublic = {
+  enabled: true,
+  totalAmount: 100,
+  profitThreshold: 500,
+  splitMode: 'equal',
+  shares: sharesHighLine,
+};
+const venueTransfers = settlement.calculateOptimalTransfers(teahousePlayers, venueConfigPublic);
+const venueTarget = venueTransfers.find((t) => t.toPlayerName === '公用积分池');
+assert.ok(venueTarget && venueTarget.amount === 100);
+
+// 指定垫付人（李四垫付 100 分）：李四实收变为 +300，无公账虚拟节点
+const venueConfigPayer = {
+  ...venueConfigPublic,
+  payerPlayerId: '2',
+  payerName: '李四',
+};
+const payerTransfers = settlement.calculateOptimalTransfers(teahousePlayers, venueConfigPayer);
+assert.equal(payerTransfers.some((t) => t.toPlayerId === '__venue__'), false);
+const liReceived = payerTransfers
+  .filter((t) => t.toPlayerId === '2')
+  .reduce((s, t) => s + t.amount, 0);
+assert.equal(liReceived, 300);
+
+// 验证含茶水/场地分摊的战报快照编解码往返一致
+const venueSession = {
+  id: 'vs_test',
+  title: '茶馆局',
+  blindLevel: '2/5',
+  baseBuyIn: 200,
+  status: 'settled',
+  players: teahousePlayers,
+  logs: [],
+  createdAt: Date.now(),
+  settledAt: Date.now(),
+  venueSplit: venueConfigPayer,
+};
+const encodedVenue = snapshot.encodeSessionSnapshot(venueSession);
+const decodedVenue = snapshot.decodeSessionSnapshot(encodedVenue);
+assert.ok(decodedVenue.venueSplit);
+assert.equal(decodedVenue.venueSplit.totalAmount, 100);
+assert.equal(decodedVenue.venueSplit.profitThreshold, 500);
+assert.equal(decodedVenue.venueSplit.payerName, '李四');
+assert.equal(decodedVenue.venueSplit.shares[0].amount, 100);
+console.log('[PASS] settlement.ts & snapshot.ts 茶水/场地分摊与起摊线逻辑测试通过');
+
 // 4. 测试归档与历史战绩聚合
 const settled = storage.settleActiveSession(ratioAdjusted, settlement.calculateOptimalTransfers(ratioAdjusted));
 assert.equal(settled.status, 'settled');
@@ -171,8 +241,8 @@ assert.equal(snapshot.decodeSessionSnapshot('corrupted%%%data'), null);
 assert.equal(snapshot.decodeSessionSnapshot(undefined), null);
 console.log('[PASS] snapshot.ts 小程序卡片快照编解码与容错测试通过');
 
-// 5. 全量合规红线扫描（严禁敏感词汇）
-const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注'];
+// 5. 全量合规红线扫描（严禁敏感词汇及线下场馆抽水联想词）
+const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上'];
 function scanDir(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {

@@ -1,5 +1,13 @@
-import type { Log, LogType, Player, Session } from '../types/index';
+import type {
+  Log,
+  LogType,
+  Player,
+  Session,
+  VenueSplitConfig,
+  VenueSplitMode,
+} from '../types/index';
 import { formatScore, roundScore } from './format';
+import { calculateVenueSplitShares } from './settlement';
 
 const LOG_TYPE_TO_CODE: Record<LogType, number> = {
   buyin: 0,
@@ -29,6 +37,8 @@ interface CompactSnapshot {
   p: Array<[string, number, number | null]>;
   /** 最近流水：[playerName, typeCode, amount, tsSec] */
   l: Array<[string, number, number, number]>;
+  /** 可选公用积分分摊：[totalAmount, profitThreshold, modeCode(0=equal,1=profit_ratio), payerIdx(-1=公用积分池)] */
+  vs?: [number, number, 0 | 1, number];
 }
 
 export interface DecodedSnapshot {
@@ -38,6 +48,7 @@ export interface DecodedSnapshot {
   status: 'active' | 'settled';
   snapshotAt: number;
   players: Player[];
+  venueSplit?: VenueSplitConfig;
   recentLogs: Array<{
     id: string;
     playerName: string;
@@ -58,6 +69,24 @@ export function encodeSessionSnapshot(
 ): string {
   const recentLogs = session.logs.slice(-MAX_SHARED_LOGS);
 
+  let vs: [number, number, 0 | 1, number] | undefined;
+  if (
+    session.venueSplit &&
+    session.venueSplit.enabled &&
+    session.venueSplit.totalAmount > 0 &&
+    session.venueSplit.shares.length > 0
+  ) {
+    const payerIdx = session.venueSplit.payerPlayerId
+      ? session.players.findIndex((p) => p.id === session.venueSplit?.payerPlayerId)
+      : -1;
+    vs = [
+      roundScore(session.venueSplit.totalAmount),
+      roundScore(session.venueSplit.profitThreshold),
+      session.venueSplit.splitMode === 'profit_ratio' ? 1 : 0,
+      payerIdx,
+    ];
+  }
+
   const compact: CompactSnapshot = {
     v: 1,
     t: session.title.slice(0, 20),
@@ -76,6 +105,7 @@ export function encodeSessionSnapshot(
       roundScore(lg.amount),
       Math.floor(lg.timestamp / 1000),
     ]),
+    ...(vs ? { vs } : {}),
   };
 
   return encodeURIComponent(JSON.stringify(compact));
@@ -130,6 +160,33 @@ export function decodeSessionSnapshot(raw: string | undefined): DecodedSnapshot 
     };
   });
 
+  let venueSplit: VenueSplitConfig | undefined;
+  if (Array.isArray(parsed.vs) && parsed.vs.length >= 3) {
+    const [totalAmount, profitThreshold, modeCode, payerIdx] = parsed.vs;
+    const splitMode: VenueSplitMode = modeCode === 1 ? 'profit_ratio' : 'equal';
+    const shares = calculateVenueSplitShares(
+      players,
+      Number(totalAmount) || 0,
+      Number(profitThreshold) || 0,
+      splitMode
+    );
+    if (shares.length > 0) {
+      const payer =
+        typeof payerIdx === 'number' && payerIdx >= 0 && payerIdx < players.length
+          ? players[payerIdx]
+          : undefined;
+      venueSplit = {
+        enabled: true,
+        totalAmount: roundScore(Number(totalAmount) || 0),
+        profitThreshold: roundScore(Number(profitThreshold) || 0),
+        splitMode,
+        payerPlayerId: payer?.id,
+        payerName: payer?.name,
+        shares,
+      };
+    }
+  }
+
   return {
     title: String(parsed.t || '德州扑克牌局'),
     blindLevel: String(parsed.bl || '1/2'),
@@ -137,6 +194,7 @@ export function decodeSessionSnapshot(raw: string | undefined): DecodedSnapshot 
     status: parsed.s === 1 ? 'settled' : 'active',
     snapshotAt: (Number(parsed.ts) || Math.floor(Date.now() / 1000)) * 1000,
     players,
+    venueSplit,
     recentLogs,
   };
 }

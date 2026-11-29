@@ -197,6 +197,27 @@
   font-weight: 700;
 }
 
+.venue-desc {
+  display: block;
+  font-size: 24rpx;
+  color: #8ea398;
+  margin-bottom: 14rpx;
+}
+
+.venue-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.venue-pill {
+  font-size: 24rpx;
+  color: #ecf5f0;
+  background-color: #1c2a23;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+}
+
 .tag-active {
   font-size: 20rpx;
   color: #2dd48e;

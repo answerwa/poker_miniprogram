@@ -49,6 +49,18 @@
       </view>
     </view>
 
+    <!-- 公用积分分摊明细（若启用） -->
+    <view wx:if="{{venueShares.length > 0}}" class="card section-card">
+      <text class="sec-title">公用积分分摊</text>
+      <text class="venue-desc">{{venueSplitSummary}}</text>
+      <view class="venue-pills">
+        <view class="venue-pill" wx:for="{{venueShares}}" wx:key="playerName">
+          <text>{{item.playerName}}</text>
+          <text class="mono-num text-gold"> -{{item.amountText}}</text>
+        </view>
+      </view>
+    </view>
+
     <!-- 划转方案 -->
     <view class="card section-card">
       <text class="sec-title">最优积分划转方案（{{transfers.length}} 笔）</text>

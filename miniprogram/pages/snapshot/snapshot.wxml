@@ -83,6 +83,20 @@
         </view>
       </view>
 
+      <!-- 已结算：公用积分分摊明细 -->
+      <view wx:if="{{isSettled && venueShares.length > 0}}" class="card section-card">
+        <view class="sec-head">
+          <text class="sec-title">公用积分分摊</text>
+        </view>
+        <text class="venue-desc">{{venueSplitSummary}}</text>
+        <view class="venue-pills">
+          <view class="venue-pill" wx:for="{{venueShares}}" wx:key="playerName">
+            <text>{{item.playerName}}</text>
+            <text class="mono-num text-gold"> -{{item.amountText}}</text>
+          </view>
+        </view>
+      </view>
+
       <!-- 已结算：展示最优积分划转方案 -->
       <view wx:if="{{isSettled}}" class="card section-card">
         <view class="sec-head">
