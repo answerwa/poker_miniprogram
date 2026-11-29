@@ -8,6 +8,7 @@ import type {
   VenueSplitConfig,
 } from '../types/index';
 import { generateId, getDefaultSessionTitle, roundScore } from './format';
+import type { DecodedSnapshot } from './snapshot';
 
 const SCHEMA_VERSION = 1;
 
@@ -378,13 +379,20 @@ export function recordPlayerCashOut(
   return nextSession;
 }
 
-/** 基于流水日志栈顶，撤销最近一条记分操作 */
+/** 判断当前牌局是否存在可撤销的流水（交接前锁定流水不可撤销） */
+export function canUndoActiveSession(session: Session | null): boolean {
+  if (!session || session.logs.length === 0) return false;
+  const top = session.logs[session.logs.length - 1];
+  return !top.locked;
+}
+
+/** 基于流水日志栈顶，撤销最近一条未锁定的记分操作 */
 export function undoLastAction(): {
   session: Session | null;
   undoneLog: Log | null;
 } {
   const session = getActiveSession();
-  if (!session || session.logs.length === 0) {
+  if (!session || !canUndoActiveSession(session)) {
     return { session, undoneLog: null };
   }
 
@@ -497,6 +505,63 @@ export function markActiveSessionShared(): Session | null {
   };
   saveActiveSession(nextSession);
   return nextSession;
+}
+
+/** 从战况快照导入并接手为本地进行中牌局（用于原记分人提前离场移交） */
+export function importActiveSessionFromSnapshot(
+  decoded: DecodedSnapshot
+): Session {
+  const now = Date.now();
+  const players: Player[] = decoded.players.map((p) => ({
+    id: generateId('pl'),
+    name: p.name.trim() || '玩家',
+    totalBuyIn: roundScore(p.totalBuyIn),
+    cashOut: p.isCashedOut && p.cashOut !== null ? roundScore(p.cashOut) : null,
+    isCashedOut: Boolean(p.isCashedOut && p.cashOut !== null),
+  }));
+
+  const nameToPlayerId = new Map<string, string>();
+  players.forEach((p) => nameToPlayerId.set(p.name, p.id));
+
+  // 保留交接前的近期流水用于核对，同时标记为 locked 防止误撤销破坏交接基线
+  const logs: Log[] = decoded.recentLogs.map((lg) => ({
+    id: generateId('lg'),
+    playerId: nameToPlayerId.get(lg.playerName) ?? 'imported',
+    playerName: lg.playerName,
+    type: lg.type,
+    amount: roundScore(lg.amount),
+    timestamp: lg.timestamp || now,
+    snapshot: {
+      prevTotalBuyIn: 0,
+      prevCashOut: null,
+      prevIsCashedOut: false,
+    },
+    locked: true,
+  }));
+
+  const lastLogId = logs.length > 0 ? logs[logs.length - 1].id : '';
+  const session: Session = {
+    id: generateId('ss'),
+    title: decoded.title.trim() || getDefaultSessionTitle(now),
+    blindLevel: decoded.blindLevel.trim() || '1/2',
+    baseBuyIn: roundScore(decoded.baseBuyIn),
+    status: 'active',
+    players,
+    logs,
+    createdAt: decoded.snapshotAt || now,
+    settledAt: null,
+    lastSharedLogCount: logs.length,
+    lastSharedLastLogId: lastLogId,
+  };
+
+  saveActiveSession(session);
+  if (players.length > 0) {
+    recordFrequentPlayers(
+      players.map((p) => p.name),
+      false
+    );
+  }
+  return session;
 }
 
 /** 放弃当前未结算牌局 */

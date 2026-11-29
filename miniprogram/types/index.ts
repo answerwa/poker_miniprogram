@@ -63,6 +63,8 @@ export interface Log {
   timestamp: number;
   /** 撤销时用于精准回滚该玩家状态 */
   snapshot: LogUndoSnapshot;
+  /** 是否为交接前的历史流水（只读展示，禁止撤销以免破坏交接基线） */
+  locked?: boolean;
 }
 
 /** 单条积分划转路径 */

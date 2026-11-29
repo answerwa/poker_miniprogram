@@ -112,6 +112,7 @@
             <text class="log-time mono-num">{{item.timeText}}</text>
             <text class="log-name">{{item.playerName}}</text>
             <text class="log-type">{{item.actionLabel}}</text>
+            <text wx:if="{{item.locked}}" class="log-locked-tag">交接前</text>
           </view>
           <text class="log-amount mono-num {{item.type === 'cashout' ? 'text-gold' : 'text-positive'}}">
             {{item.amountText}}
@@ -119,6 +120,17 @@
         </view>
       </scroll-view>
       <view wx:else class="empty-logs">暂无记分流水</view>
+
+      <!-- 提前离场移交记分入口 -->
+      <view class="handover-footer">
+        <button
+          class="handover-btn"
+          open-type="share"
+          data-share-type="handover"
+        >
+          提前离场？移交本局记分给好友
+        </button>
+      </view>
     </view>
   </view>
 </view>

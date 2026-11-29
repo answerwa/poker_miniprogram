@@ -3,6 +3,7 @@ import { formatHands, formatScore, formatTime, roundScore } from '../../utils/fo
 import { buildShareCardPayload, getUnsyncedShareCount } from '../../utils/snapshot';
 import {
   addPlayerToActiveSession,
+  canUndoActiveSession,
   getActiveSession,
   getFrequentPlayers,
   markActiveSessionShared,
@@ -18,6 +19,7 @@ interface DisplayLog {
   actionLabel: string;
   amountText: string;
   type: string;
+  locked: boolean;
 }
 
 function getLogActionLabel(type: Log['type']): string {
@@ -90,6 +92,7 @@ Page({
         actionLabel: getLogActionLabel(lg.type),
         amountText: `${lg.type === 'cashout' ? '剩余 ' : '+'}${formatScore(lg.amount)}`,
         type: lg.type,
+        locked: Boolean(lg.locked),
       }));
 
     const unsyncedShareCount = getUnsyncedShareCount(session);
@@ -102,7 +105,7 @@ Page({
       cashedOutCount,
       seatedNames: session.players.map((p) => p.name),
       frequentPlayers: getFrequentPlayers(),
-      canUndo: session.logs.length > 0,
+      canUndo: canUndoActiveSession(session),
       logCount: session.logs.length,
       unsyncedShareCount,
       displayLogs,
@@ -256,8 +259,8 @@ Page({
     wx.navigateTo({ url: '/pages/settle/settle' });
   },
 
-  /** 转发当前牌桌战况快照卡片到微信群 */
-  onShareAppMessage() {
+  /** 转发当前牌桌战况快照或移交记分卡片到微信群/好友 */
+  onShareAppMessage(options?: { from: 'button' | 'menu'; target?: any }) {
     const session = this.data.session;
     if (!session) {
       return {
@@ -265,9 +268,11 @@ Page({
         path: '/pages/home/home',
       };
     }
-    const payload = buildShareCardPayload(session);
+    const shareType = options?.target?.dataset?.shareType;
+    const mode = shareType === 'handover' ? 'handover' : 'snapshot';
+    const payload = buildShareCardPayload(session, mode);
     markActiveSessionShared();
-    this.setData({ unsyncedShareCount: 0 });
+    this.setData({ unsyncedShareCount: 0, showLogsDrawer: false });
     return payload;
   },
 });

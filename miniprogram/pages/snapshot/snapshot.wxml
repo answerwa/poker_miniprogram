@@ -9,9 +9,9 @@
   <!-- 正常只读战况看板 -->
   <block wx:elif="{{snapshot}}">
     <!-- 顶部快照时间提示条 -->
-    <view class="snapshot-banner {{isSettled ? 'banner-settled' : 'banner-active'}}">
-      <text class="banner-tag">{{isSettled ? '已结算战报' : '进行中快照'}}</text>
-      <text class="banner-time mono-num">更新于 {{snapshotTimeText}} · 只读</text>
+    <view class="snapshot-banner {{isSettled ? 'banner-settled' : isHandover ? 'banner-handover' : 'banner-active'}}">
+      <text class="banner-tag">{{isSettled ? '已结算战报' : isHandover ? '记分移交卡片' : '进行中快照'}}</text>
+      <text class="banner-time mono-num">更新于 {{snapshotTimeText}}</text>
     </view>
 
     <scroll-view scroll-y class="snapshot-scroll">
@@ -140,14 +140,24 @@
       <view class="bottom-spacer"></view>
     </scroll-view>
 
-    <!-- 底部转化操作栏 -->
+    <!-- 底部操作栏：已结算支持复制战报；进行中支持一键接手继续计分 -->
     <view class="bottom-bar">
-      <view wx:if="{{isSettled}}" class="btn-secondary left-btn" bindtap="onCopyReport">
-        复制战报
-      </view>
-      <view class="btn-primary right-btn" bindtap="onStartOwnSession">
-        我也要开局计分
-      </view>
+      <block wx:if="{{isSettled}}">
+        <view class="btn-secondary left-btn" bindtap="onCopyReport">
+          复制战报
+        </view>
+        <view class="btn-primary right-btn" bindtap="onStartOwnSession">
+          我也要开局计分
+        </view>
+      </block>
+      <block wx:else>
+        <view class="btn-secondary left-btn" bindtap="onStartOwnSession">
+          开启新牌局
+        </view>
+        <view class="btn-primary right-btn" bindtap="onTakeOverSession">
+          接手本局继续计分
+        </view>
+      </block>
     </view>
   </block>
 </view>

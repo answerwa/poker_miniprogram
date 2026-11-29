@@ -239,7 +239,41 @@ assert.equal(decodedFromEncoded.players.length, 4);
 assert.deepEqual(decodedFromEncoded.players, decodedFromRawJson.players);
 assert.equal(snapshot.decodeSessionSnapshot('corrupted%%%data'), null);
 assert.equal(snapshot.decodeSessionSnapshot(undefined), null);
-console.log('[PASS] snapshot.ts 小程序卡片快照编解码与容错测试通过');
+
+// 4.6 测试提前离场移交记分卡片与接手导入（含交接前流水锁定防误撤销）
+const activeBeforeHandover = storage.createSession({
+  title: '周六移交局',
+  blindLevel: '2/5',
+  baseBuyIn: 500,
+  initialPlayerNames: ['甲', '乙'],
+});
+storage.recordPlayerCashOut(activeBeforeHandover.players[1].id, 750);
+const latestBeforeHandover = storage.getActiveSession();
+const handoverCard = snapshot.buildShareCardPayload(latestBeforeHandover, 'handover');
+assert.ok(handoverCard.title.includes('【移交记分】'));
+assert.ok(handoverCard.path.includes('&handover=1'));
+
+const handoverParam = handoverCard.path.split('?d=')[1].split('&')[0];
+const decodedHandover = snapshot.decodeSessionSnapshot(handoverParam);
+const takenOver = storage.importActiveSessionFromSnapshot(decodedHandover);
+assert.equal(takenOver.status, 'active');
+assert.equal(takenOver.players.length, 2);
+assert.equal(takenOver.players[1].isCashedOut, true);
+assert.equal(takenOver.players[1].cashOut, 750);
+// 刚接手时，交接前流水已锁定不可撤销，且未同步角标为 0
+assert.equal(storage.canUndoActiveSession(takenOver), false);
+assert.equal(storage.undoLastAction().undoneLog, null);
+assert.equal(snapshot.getUnsyncedShareCount(takenOver), 0);
+// 接手后新增带入，可正常撤销且不会越过交接基线
+storage.recordPlayerBuyIn(takenOver.players[0].id, 500);
+assert.equal(storage.canUndoActiveSession(storage.getActiveSession()), true);
+assert.equal(storage.getActiveSession().players[0].totalBuyIn, 1000);
+const undonePostHandover = storage.undoLastAction();
+assert.ok(undonePostHandover.undoneLog);
+assert.equal(undonePostHandover.session.players[0].totalBuyIn, 500);
+assert.equal(storage.canUndoActiveSession(storage.getActiveSession()), false);
+storage.abandonActiveSession();
+console.log('[PASS] snapshot.ts & storage.ts 移交记分卡片与一键接手测试通过');
 
 // 5. 全量合规红线扫描（严禁敏感词汇及线下场馆抽水联想词）
 const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上'];

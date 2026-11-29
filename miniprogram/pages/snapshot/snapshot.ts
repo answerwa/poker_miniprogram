@@ -15,6 +15,10 @@ import {
   DecodedSnapshot,
   decodeSessionSnapshot,
 } from '../../utils/snapshot';
+import {
+  getActiveSession,
+  importActiveSessionFromSnapshot,
+} from '../../utils/storage';
 
 interface SnapshotPlayerRow {
   rank: number;
@@ -57,6 +61,7 @@ Page({
     rawParam: '',
     snapshot: null as DecodedSnapshot | null,
     isSettled: false,
+    isHandover: false,
     snapshotTimeText: '',
     totalBuyInText: '0',
     totalHandsText: '0',
@@ -74,6 +79,7 @@ Page({
 
   onLoad(query: Record<string, string | undefined>) {
     const raw = query.d;
+    const isHandover = query.handover === '1';
     const decoded = decodeSessionSnapshot(raw);
     if (!decoded) {
       this.setData({ invalid: true });
@@ -174,6 +180,7 @@ Page({
       rawParam: raw ?? '',
       snapshot: decoded,
       isSettled,
+      isHandover: isHandover && !isSettled,
       snapshotTimeText: formatDateTime(decoded.snapshotAt),
       totalBuyInText: formatScore(totalBuyIn),
       totalHandsText: formatHands(totalBuyIn, decoded.baseBuyIn),
@@ -218,5 +225,31 @@ Page({
 
   onStartOwnSession() {
     wx.reLaunch({ url: '/pages/home/home' });
+  },
+
+  /** 接手本场进行中牌局并导入到本地牌桌继续计分 */
+  onTakeOverSession() {
+    const snap = this.data.snapshot;
+    if (!snap || snap.status === 'settled') return;
+
+    const existing = getActiveSession();
+    const content = existing
+      ? `你本地已有进行中的牌局「${existing.title}」，接手「${snap.title}」将覆盖本地未结算牌局，确认继续吗？`
+      : `确认将「${snap.title}」（${snap.players.length}人，总带入 ${this.data.totalBuyInText} 分）导入到本地并接手继续计分吗？`;
+
+    wx.showModal({
+      title: '接手本局继续计分',
+      content,
+      confirmText: '确认接手',
+      confirmColor: '#2dd48e',
+      success: (res) => {
+        if (!res.confirm) return;
+        importActiveSessionFromSnapshot(snap);
+        wx.showToast({ title: '已接手，正在进入牌桌', icon: 'success' });
+        setTimeout(() => {
+          wx.reLaunch({ url: '/pages/table/table' });
+        }, 450);
+      },
+    });
   },
 });

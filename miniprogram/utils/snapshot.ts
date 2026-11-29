@@ -224,14 +224,25 @@ export function getUnsyncedShareCount(session: Session | null): number {
 
 /**
  * 构造分享卡片配置（标题 + 路径）
+ * mode: 'snapshot' 普通战况快照 | 'handover' 移交本局记分
  */
-export function buildShareCardPayload(session: Session): {
+export function buildShareCardPayload(
+  session: Session,
+  mode: 'snapshot' | 'handover' = 'snapshot'
+): {
   title: string;
   path: string;
 } {
   const totalBuyIn = session.players.reduce((sum, p) => sum + p.totalBuyIn, 0);
   const count = session.players.length;
   const encoded = encodeSessionSnapshot(session);
+
+  if (mode === 'handover' && session.status === 'active') {
+    return {
+      title: `【移交记分】${session.title} · ${count}人 · 总带入 ${formatScore(totalBuyIn)} 分，点击接手继续计分`,
+      path: `/pages/snapshot/snapshot?d=${encoded}&handover=1`,
+    };
+  }
 
   const title =
     session.status === 'settled'
