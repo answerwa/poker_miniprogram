@@ -50,7 +50,7 @@ Component({
       }));
       const buyInOptions = [
         { hands: 1, label: `1手 (${formatScore(baseBuyIn)})` },
-        { hands: 0.5, label: `0.5手 (${formatScore(roundScore(baseBuyIn / 2))})` },
+        { hands: 2, label: `2手 (${formatScore(roundScore(baseBuyIn * 2))})` },
         { hands: 0, label: '暂不带入 (0)' },
       ];
       this.setData({

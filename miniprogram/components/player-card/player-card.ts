@@ -22,7 +22,7 @@ Component({
     netText: '0',
     netClass: '',
     oneHandLabel: '+1手',
-    halfHandLabel: '+0.5手',
+    twoHandsLabel: '+2手',
   },
   observers: {
     'player, baseBuyIn': function (player: any, baseBuyIn: number) {
@@ -39,7 +39,7 @@ Component({
         netText: formatSignedScore(net),
         netClass: net > 0 ? 'text-positive' : net < 0 ? 'text-negative' : 'text-secondary',
         oneHandLabel: `+1手 (${formatScore(baseBuyIn)})`,
-        halfHandLabel: `+0.5手 (${formatScore(baseBuyIn / 2)})`,
+        twoHandsLabel: `+2手 (${formatScore(roundScore(baseBuyIn * 2))})`,
       });
     },
   },
@@ -50,10 +50,10 @@ Component({
         amount: this.properties.baseBuyIn,
       });
     },
-    onAddHalfHand() {
+    onAddTwoHands() {
       this.triggerEvent('buyin', {
         playerId: this.properties.player.id,
-        amount: roundScore(this.properties.baseBuyIn / 2),
+        amount: roundScore(this.properties.baseBuyIn * 2),
       });
     },
     onCustomBuyIn() {

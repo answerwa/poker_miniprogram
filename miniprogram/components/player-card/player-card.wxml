@@ -32,7 +32,7 @@
   <!-- 快捷记分按钮行 -->
   <view class="action-row">
     <view class="act-btn act-primary" bindtap="onAddOneHand">{{oneHandLabel}}</view>
-    <view class="act-btn act-secondary" bindtap="onAddHalfHand">{{halfHandLabel}}</view>
+    <view class="act-btn act-secondary" bindtap="onAddTwoHands">{{twoHandsLabel}}</view>
     <view class="act-btn act-ghost" bindtap="onCustomBuyIn">自定义</view>
     <view class="act-btn {{player.isCashedOut ? 'act-gold-outline' : 'act-gold'}}" bindtap="onEarlyCashOut">
       {{player.isCashedOut ? '改结账' : '提前结账'}}
