@@ -1,0 +1,88 @@
+<view class="detail-page" wx:if="{{session}}">
+  <scroll-view scroll-y class="detail-scroll">
+    <!-- 牌局概览头卡 -->
+    <view class="card header-card">
+      <view class="h-top">
+        <text class="h-title">{{session.title}}</text>
+        <text class="h-blind mono-num">{{session.blindLevel}}</text>
+      </view>
+      <text class="h-date mono-num">结算时间：{{dateText}}</text>
+      <view class="h-stats">
+        <view class="h-stat">
+          <text class="hs-label">参与人数</text>
+          <text class="hs-val mono-num">{{players.length}} 人</text>
+        </view>
+        <view class="h-stat">
+          <text class="hs-label">单手积分</text>
+          <text class="hs-val mono-num">{{session.baseBuyIn}}</text>
+        </view>
+        <view class="h-stat">
+          <text class="hs-label">总带入</text>
+          <text class="hs-val mono-num text-positive">{{totalBuyInText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 战绩明细表 -->
+    <view class="card section-card">
+      <text class="sec-title">本场战绩明细</text>
+      <view class="table-head">
+        <text class="col-name">玩家</text>
+        <text class="col-num">带入</text>
+        <text class="col-num">结账</text>
+        <text class="col-num">净胜</text>
+      </view>
+      <view class="table-row" wx:for="{{players}}" wx:key="rank">
+        <view class="col-name name-cell">
+          <text class="rank-idx mono-num">{{item.rank}}</text>
+          <view class="name-stack">
+            <text class="p-name">{{item.name}}</text>
+            <text class="p-hands mono-num">{{item.handsText}}手</text>
+          </view>
+        </view>
+        <text class="col-num mono-num">{{item.buyInText}}</text>
+        <text class="col-num mono-num">{{item.cashOutText}}</text>
+        <text class="col-num mono-num net-bold {{item.netClass}}">{{item.netText}}</text>
+      </view>
+    </view>
+
+    <!-- 划转方案 -->
+    <view class="card section-card">
+      <text class="sec-title">最优积分划转方案（{{transfers.length}} 笔）</text>
+      <view wx:if="{{transfers.length > 0}}" class="transfer-list">
+        <view class="t-row" wx:for="{{transfers}}" wx:key="index">
+          <view class="t-names">
+            <text class="t-from">{{item.fromPlayerName}}</text>
+            <text class="t-arrow">→</text>
+            <text class="t-to">{{item.toPlayerName}}</text>
+          </view>
+          <text class="t-val mono-num text-positive">{{item.amountText}} 分</text>
+        </view>
+      </view>
+      <view wx:else class="empty-transfer">全员收支平衡，无需划转</view>
+    </view>
+
+    <view class="bottom-spacer"></view>
+  </scroll-view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-bar">
+    <view
+      wx:if="{{fromSettle}}"
+      class="btn-secondary left-btn"
+      bindtap="onGoHome"
+    >
+      返回首页
+    </view>
+    <view
+      wx:else
+      class="btn-danger-outline left-btn"
+      bindtap="onDeleteRecord"
+    >
+      删除记录
+    </view>
+    <view class="btn-primary right-btn" bindtap="onCopyReport">
+      一键复制战报
+    </view>
+  </view>
+</view>

@@ -1,0 +1,200 @@
+.table-page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #0d1310;
+}
+
+.summary-header {
+  background-color: #131d18;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+  padding: 20rpx 28rpx 18rpx;
+  flex-shrink: 0;
+}
+
+.summary-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.stat-col {
+  flex: 1;
+  text-align: center;
+}
+
+.stat-label {
+  display: block;
+  font-size: 20rpx;
+  color: #8ea398;
+  margin-bottom: 6rpx;
+}
+
+.stat-val {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #ecf5f0;
+}
+
+.stat-divider {
+  width: 1rpx;
+  height: 44rpx;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.summary-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.meta-tip {
+  font-size: 22rpx;
+  color: #8ea398;
+}
+
+.log-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 22rpx;
+  color: #d6e8de;
+  background-color: #1c2a23;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+}
+
+.log-badge {
+  color: #2dd48e;
+  font-weight: 600;
+}
+
+.player-scroll {
+  flex: 1;
+  padding: 24rpx 28rpx 0;
+  overflow: hidden;
+}
+
+.empty-table {
+  margin-top: 160rpx;
+  text-align: center;
+}
+
+.empty-title {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #ecf5f0;
+  margin-bottom: 12rpx;
+}
+
+.empty-desc {
+  font-size: 24rpx;
+  color: #5d7367;
+}
+
+.list-bottom-spacer {
+  height: 180rpx;
+}
+
+.bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(13, 19, 16, 0.96);
+  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
+  padding: 18rpx 24rpx calc(20rpx + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  z-index: 100;
+}
+
+.dock-btn {
+  text-align: center;
+  padding: 24rpx 12rpx;
+  border-radius: 20rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.dock-btn:active {
+  opacity: 0.85;
+}
+
+.dock-undo {
+  flex: 0.85;
+  background-color: rgba(240, 185, 75, 0.14);
+  color: #f0b94b;
+  border: 1rpx solid rgba(240, 185, 75, 0.35);
+}
+
+.dock-disabled {
+  opacity: 0.35;
+}
+
+.dock-add {
+  flex: 1.2;
+  background-color: #1c2a23;
+  color: #ecf5f0;
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
+}
+
+.dock-settle {
+  flex: 1.25;
+  background: linear-gradient(135deg, #25b87a, #1d9a66);
+  color: #08120d;
+}
+
+.logs-scroll {
+  max-height: 55vh;
+}
+
+.log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.log-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.log-time {
+  font-size: 22rpx;
+  color: #5d7367;
+}
+
+.log-name {
+  font-size: 28rpx;
+  color: #ecf5f0;
+  font-weight: 500;
+}
+
+.log-type {
+  font-size: 22rpx;
+  color: #8ea398;
+  background-color: #1c2a23;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+}
+
+.log-amount {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.empty-logs {
+  text-align: center;
+  padding: 60rpx 0;
+  color: #5d7367;
+  font-size: 26rpx;
+}

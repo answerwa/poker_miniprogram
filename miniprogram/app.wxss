@@ -1,0 +1,158 @@
+/* 全局深色护眼主题（适配低光牌桌环境） */
+page {
+  --bg-page: #0d1310;
+  --bg-card: #151f1a;
+  --bg-card-elevated: #1c2a23;
+  --bg-input: #0f1713;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(45, 212, 142, 0.35);
+
+  --text-primary: #ecf5f0;
+  --text-secondary: #8ea398;
+  --text-muted: #5d7367;
+
+  --accent-green: #2dd48e;
+  --accent-green-bg: rgba(45, 212, 142, 0.14);
+  --accent-gold: #f0b94b;
+  --accent-gold-bg: rgba(240, 185, 75, 0.14);
+  --accent-red: #f26c6c;
+  --accent-red-bg: rgba(242, 108, 108, 0.14);
+  --accent-blue: #58a6ff;
+
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+
+view,
+text,
+input,
+button,
+scroll-view {
+  box-sizing: border-box;
+}
+
+/* 等宽数字对齐，方便快速核对积分与差额 */
+.mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-positive {
+  color: var(--accent-green);
+}
+
+.text-negative {
+  color: var(--accent-red);
+}
+
+.text-gold {
+  color: var(--accent-gold);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* 通用卡片容器 */
+.card {
+  background-color: var(--bg-card);
+  border: 1rpx solid var(--border-subtle);
+  border-radius: 24rpx;
+  padding: 28rpx;
+}
+
+/* 通用主按钮与次按钮 */
+.btn-primary {
+  background: linear-gradient(135deg, #25b87a, #1d9a66);
+  color: #08120d;
+  font-weight: 600;
+  border-radius: 20rpx;
+  text-align: center;
+  padding: 24rpx 32rpx;
+  font-size: 30rpx;
+  border: none;
+}
+
+.btn-primary:active {
+  opacity: 0.85;
+}
+
+.btn-secondary {
+  background-color: var(--bg-card-elevated);
+  color: var(--text-primary);
+  border: 1rpx solid var(--border-subtle);
+  border-radius: 20rpx;
+  text-align: center;
+  padding: 22rpx 28rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+.btn-secondary:active {
+  opacity: 0.8;
+}
+
+.btn-danger-outline {
+  background-color: var(--accent-red-bg);
+  color: var(--accent-red);
+  border: 1rpx solid rgba(242, 108, 108, 0.3);
+  border-radius: 20rpx;
+  text-align: center;
+  padding: 22rpx 28rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+/* 底部安全区适配 */
+.safe-bottom {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+
+/* 通用底部弹窗遮罩 */
+.sheet-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.68);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet-panel {
+  background-color: #16211c;
+  border-top: 1rpx solid var(--border-subtle);
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height: 82vh;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28rpx;
+}
+
+.sheet-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sheet-close {
+  color: var(--text-secondary);
+  font-size: 28rpx;
+  padding: 8rpx 16rpx;
+}

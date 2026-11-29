@@ -1,0 +1,140 @@
+<view class="home-page">
+  <scroll-view scroll-y class="home-scroll">
+    <!-- 恢复进行中牌局横幅 -->
+    <view wx:if="{{activeSession}}" class="resume-card">
+      <view class="resume-top">
+        <view class="resume-badge">
+          <view class="pulse-dot"></view>
+          <text>牌局进行中</text>
+        </view>
+        <text class="abandon-link" bindtap="onAbandonActive">放弃</text>
+      </view>
+      <text class="resume-title">{{activeSession.title}}</text>
+      <view class="resume-meta">
+        <text>盲注 {{activeSession.blindLevel}}</text>
+        <text class="meta-sep">·</text>
+        <text class="mono-num">{{activeSession.players.length}} 人</text>
+        <text class="meta-sep">·</text>
+        <text>总带入 </text>
+        <text class="mono-num text-positive">{{activeTotalBuyIn}}</text>
+        <text> 分</text>
+      </view>
+      <view class="btn-primary resume-btn" bindtap="onResumeActive">继续当前牌局计分</view>
+    </view>
+
+    <!-- 快速开局配置卡片 -->
+    <view class="card setup-card">
+      <view class="card-header">
+        <text class="card-title">快速开局</text>
+        <text class="card-subtitle">纯本地记录，随时断网可用</text>
+      </view>
+
+      <!-- 牌局名称 -->
+      <view class="form-item">
+        <text class="form-label">牌局名称（选填）</text>
+        <input
+          class="text-input"
+          value="{{title}}"
+          maxlength="20"
+          placeholder="{{defaultTitlePlaceholder}}"
+          placeholder-class="input-ph"
+          bindinput="onTitleInput"
+        />
+      </view>
+
+      <!-- 盲注级别 -->
+      <view class="form-item">
+        <text class="form-label">盲注级别</text>
+        <view class="chip-row">
+          <view
+            wx:for="{{blindPresets}}"
+            wx:key="*this"
+            class="preset-chip mono-num {{blindLevel === item && !customBlind ? 'preset-chip-active' : ''}}"
+            data-blind="{{item}}"
+            bindtap="onSelectBlindPreset"
+          >
+            {{item}}
+          </view>
+        </view>
+        <input
+          class="text-input compact-input"
+          value="{{customBlind}}"
+          maxlength="12"
+          placeholder="自定义盲注（如 2/4 或 1/2/4）"
+          placeholder-class="input-ph"
+          bindinput="onCustomBlindInput"
+        />
+      </view>
+
+      <!-- 单手默认积分 -->
+      <view class="form-item">
+        <text class="form-label">单手默认积分</text>
+        <view class="chip-row">
+          <view
+            wx:for="{{buyInPresets}}"
+            wx:key="*this"
+            class="preset-chip mono-num {{baseBuyIn === item && !customBuyIn ? 'preset-chip-active' : ''}}"
+            data-amount="{{item}}"
+            bindtap="onSelectBuyInPreset"
+          >
+            {{item}}
+          </view>
+        </view>
+        <input
+          class="text-input compact-input mono-num"
+          type="digit"
+          value="{{customBuyIn}}"
+          placeholder="自定义单手分值"
+          placeholder-class="input-ph"
+          bindinput="onCustomBuyInInput"
+        />
+      </view>
+
+      <!-- 预选入座玩家 -->
+      <view class="form-item last-item">
+        <view class="label-between">
+          <text class="form-label">初始入座玩家（可开局后再加）</text>
+          <text class="add-player-link" bindtap="onOpenPlayerPicker">+ 从常用库选人</text>
+        </view>
+
+        <view wx:if="{{selectedPlayerNames.length > 0}}" class="selected-list">
+          <view
+            wx:for="{{selectedPlayerNames}}"
+            wx:key="*this"
+            class="selected-pill"
+            data-name="{{item}}"
+            bindtap="onRemoveSelectedPlayer"
+          >
+            <text>{{item}}</text>
+            <text class="pill-remove">×</text>
+          </view>
+        </view>
+        <view wx:else class="empty-players-hint" bindtap="onOpenPlayerPicker">
+          点击从常用玩家库一键选人，或开局后随时入座
+        </view>
+      </view>
+    </view>
+
+    <view class="scroll-spacer"></view>
+  </scroll-view>
+
+  <!-- 底部单手操作栏 -->
+  <view class="bottom-bar safe-bottom">
+    <view class="btn-secondary history-btn" bindtap="onGoHistory">
+      历史战绩
+      <text wx:if="{{historyCount > 0}}" class="count-badge mono-num">{{historyCount}}</text>
+    </view>
+    <view class="btn-primary start-btn" bindtap="onStartSession">创建新牌局</view>
+  </view>
+
+  <!-- 常用玩家选择弹窗 -->
+  <quick-player-picker
+    visible="{{showPlayerPicker}}"
+    frequentPlayers="{{frequentPlayers}}"
+    seatedNames="{{selectedPlayerNames}}"
+    baseBuyIn="{{baseBuyIn}}"
+    showBuyInOption="{{false}}"
+    bind:add="onAddSelectedPlayer"
+    bind:close="onClosePlayerPicker"
+  />
+</view>

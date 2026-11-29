@@ -1,0 +1,41 @@
+<view class="player-card {{player.isCashedOut ? 'is-cashed-out' : ''}}">
+  <!-- 顶部信息行：昵称、状态、带入手数与总分 -->
+  <view class="card-top">
+    <view class="player-meta">
+      <view class="avatar {{player.isCashedOut ? 'avatar-muted' : ''}}">{{avatarText}}</view>
+      <view class="name-wrap">
+        <view class="name-row">
+          <text class="player-name">{{player.name}}</text>
+          <text wx:if="{{player.isCashedOut}}" class="status-tag status-done">已提前结账</text>
+          <text wx:else class="status-tag status-active">计分中</text>
+        </view>
+        <view class="sub-info">
+          <text class="mono-num">{{handsText}}</text>
+          <text> 手</text>
+          <block wx:if="{{player.isCashedOut}}">
+            <text class="dot">·</text>
+            <text>剩余 </text>
+            <text class="mono-num">{{cashOutText}}</text>
+            <text class="dot">·</text>
+            <text class="mono-num {{netClass}}">{{netText}}</text>
+          </block>
+        </view>
+      </view>
+    </view>
+
+    <view class="score-block">
+      <text class="score-label">累计带入</text>
+      <text class="score-val mono-num">{{totalBuyInText}}</text>
+    </view>
+  </view>
+
+  <!-- 快捷记分按钮行 -->
+  <view class="action-row">
+    <view class="act-btn act-primary" bindtap="onAddOneHand">{{oneHandLabel}}</view>
+    <view class="act-btn act-secondary" bindtap="onAddHalfHand">{{halfHandLabel}}</view>
+    <view class="act-btn act-ghost" bindtap="onCustomBuyIn">自定义</view>
+    <view class="act-btn {{player.isCashedOut ? 'act-gold-outline' : 'act-gold'}}" bindtap="onEarlyCashOut">
+      {{player.isCashedOut ? '改结账' : '提前结账'}}
+    </view>
+  </view>
+</view>

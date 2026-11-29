@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "德州扑克桌面计分器",
+  "usingComponents": {
+    "quick-player-picker": "/components/quick-player-picker/quick-player-picker"
+  }
+}

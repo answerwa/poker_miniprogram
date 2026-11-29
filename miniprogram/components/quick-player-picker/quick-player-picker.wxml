@@ -1,0 +1,61 @@
+<view wx:if="{{visible}}" class="sheet-mask" bindtap="onClose">
+  <view class="sheet-panel" catchtap="noop">
+    <view class="sheet-header">
+      <text class="sheet-title">添加玩家入座</text>
+      <text class="sheet-close" bindtap="onClose">完成</text>
+    </view>
+
+    <!-- 输入新玩家昵称 -->
+    <view class="name-input-row">
+      <input
+        class="name-input"
+        value="{{inputName}}"
+        maxlength="12"
+        placeholder="输入新玩家昵称"
+        placeholder-class="input-placeholder"
+        confirm-type="done"
+        bindinput="onNameInput"
+        bindconfirm="onSubmitName"
+      />
+      <view class="add-btn" bindtap="onSubmitName">入座</view>
+    </view>
+
+    <!-- 初始带入选择 -->
+    <view wx:if="{{showBuyInOption}}" class="buyin-section">
+      <text class="section-label">入座初始带入</text>
+      <view class="hands-row">
+        <view
+          wx:for="{{buyInOptions}}"
+          wx:key="hands"
+          class="hands-chip {{selectedHands === item.hands ? 'hands-chip-active' : ''}}"
+          data-hands="{{item.hands}}"
+          bindtap="onSelectHands"
+        >
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 历史常用玩家库一键入座 -->
+    <view class="frequent-section">
+      <text class="section-label">历史常用玩家（点击一键入座）</text>
+      <scroll-view scroll-y class="frequent-scroll" wx:if="{{displayFrequent.length > 0}}">
+        <view class="frequent-grid">
+          <view
+            wx:for="{{displayFrequent}}"
+            wx:key="name"
+            class="frequent-chip {{item.seated ? 'frequent-chip-seated' : ''}}"
+            data-name="{{item.name}}"
+            data-seated="{{item.seated}}"
+            bindtap="onPickFrequent"
+          >
+            <text class="fp-name">{{item.name}}</text>
+            <text wx:if="{{item.seated}}" class="fp-badge">已入座</text>
+            <text wx:else class="fp-count mono-num">{{item.playCount}}场</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view wx:else class="empty-tip">暂无常用玩家记录，开局后将自动沉淀</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(process.cwd());
+const MINIPROGRAM_DIR = path.join(ROOT, 'miniprogram');
+
+// 为 Node 24 原生 TS 执行注册无后缀相对路径解析钩子
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      (specifier.startsWith('./') || specifier.startsWith('../')) &&
+      !specifier.endsWith('.ts') &&
+      !specifier.endsWith('.js') &&
+      context.parentURL
+    ) {
+      const parentDir = path.dirname(fileURLToPath(context.parentURL));
+      const candidate = path.resolve(parentDir, `${specifier}.ts`);
+      if (fs.existsSync(candidate)) {
+        return { url: pathToFileURL(candidate).href, shortCircuit: true };
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const storage = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/storage.ts')).href);
+const settlement = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/settlement.ts')).href);
+const stats = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/stats.ts')).href);
+
+// 1. 注入内存存储适配器测试完整牌局与 Undo 流程
+const mem = new Map();
+storage.setStorageAdapter({
+  get: (k) => (mem.has(k) ? JSON.parse(JSON.stringify(mem.get(k))) : null),
+  set: (k, v) => mem.set(k, JSON.parse(JSON.stringify(v))),
+  remove: (k) => mem.delete(k),
+});
+
+storage.initStorage();
+const s1 = storage.createSession({
+  title: '周五常规局',
+  blindLevel: '1/2',
+  baseBuyIn: 200,
+  initialPlayerNames: ['张三', '李四', '王五'],
+});
+assert.equal(s1.players.length, 3);
+assert.equal(storage.getActiveSession().id, s1.id);
+
+// 中途新增玩家
+const addRes = storage.addPlayerToActiveSession('赵六', 100);
+assert.equal(addRes.error, undefined);
+assert.equal(addRes.session.players.length, 4);
+
+// 张三追加 0.5 手（100 分），李四提前结账 350 分
+const pZhang = addRes.session.players[0];
+const pLi = addRes.session.players[1];
+storage.recordPlayerBuyIn(pZhang.id, 100);
+let cur = storage.recordPlayerCashOut(pLi.id, 350);
+assert.equal(cur.players.find((p) => p.id === pZhang.id).totalBuyIn, 300);
+assert.equal(cur.players.find((p) => p.id === pLi.id).isCashedOut, true);
+assert.equal(cur.players.find((p) => p.id === pLi.id).cashOut, 350);
+
+// 撤销最近一条（李四提前结账）
+const undo1 = storage.undoLastAction();
+assert.equal(undo1.undoneLog.type, 'cashout');
+assert.equal(undo1.session.players.find((p) => p.id === pLi.id).isCashedOut, false);
+assert.equal(undo1.session.players.find((p) => p.id === pLi.id).cashOut, null);
+
+// 再撤销一条（张三追加 0.5 手）
+const undo2 = storage.undoLastAction();
+assert.equal(undo2.undoneLog.type, 'rebuy');
+assert.equal(undo2.session.players.find((p) => p.id === pZhang.id).totalBuyIn, 200);
+console.log('[PASS] storage.ts 牌局持久化与 Undo 精准回滚测试通过');
+
+// 2. 测试差额平账（均摊 & 按盈利比例）严格零和
+const unbalancedPlayers = [
+  { id: '1', name: 'A', totalBuyIn: 200, cashOut: 500, isCashedOut: true }, // +300
+  { id: '2', name: 'B', totalBuyIn: 200, cashOut: 300, isCashedOut: true }, // +100
+  { id: '3', name: 'C', totalBuyIn: 200, cashOut: 50, isCashedOut: true },  // -150
+  { id: '4', name: 'D', totalBuyIn: 200, cashOut: 0, isCashedOut: true },   // -200
+];
+// 总带入 800，总剩余 850，多水 +50
+const summaryBefore = settlement.calculateSettlementSummary(unbalancedPlayers);
+assert.equal(summaryBefore.diff, 50);
+assert.equal(summaryBefore.isBalanced, false);
+
+const eqAdjusted = settlement.applyDiffAdjustment(unbalancedPlayers, 'equal');
+const eqSummary = settlement.calculateSettlementSummary(eqAdjusted);
+assert.equal(eqSummary.diff, 0);
+assert.equal(eqSummary.isBalanced, true);
+
+const ratioAdjusted = settlement.applyDiffAdjustment(unbalancedPlayers, 'profit_ratio');
+const ratioSummary = settlement.calculateSettlementSummary(ratioAdjusted);
+assert.equal(ratioSummary.diff, 0);
+assert.equal(ratioSummary.isBalanced, true);
+// 验证亏损玩家 C 和 D 在按盈利比例分摊时未被额外扣减
+assert.equal(ratioAdjusted[2].cashOut, 50);
+assert.equal(ratioAdjusted[3].cashOut, 0);
+console.log('[PASS] settlement.ts 差额均摊与按盈利比例平账严格零和测试通过');
+
+// 3. 测试最优划转算法（等额直消 + 最大额贪心 + 0.5 小数精度）
+const exactMatchPlayers = [
+  { id: '1', name: 'A', totalBuyIn: 200, cashOut: 350.5, isCashedOut: true }, // +150.5
+  { id: '2', name: 'B', totalBuyIn: 200, cashOut: 49.5, isCashedOut: true },  // -150.5
+  { id: '3', name: 'C', totalBuyIn: 200, cashOut: 300, isCashedOut: true },   // +100
+  { id: '4', name: 'D', totalBuyIn: 200, cashOut: 140, isCashedOut: true },   // -60
+  { id: '5', name: 'E', totalBuyIn: 200, cashOut: 160, isCashedOut: true },   // -40
+];
+const transfers = settlement.calculateOptimalTransfers(exactMatchPlayers);
+// A-B 等额直消（1 笔），D->C 60、E->C 40（2 笔），总计 3 笔（优于普通 N-1 = 4 笔）
+assert.equal(transfers.length, 3);
+const totalTransferred = transfers.reduce((s, t) => s + t.amount, 0);
+assert.equal(Math.round(totalTransferred * 10) / 10, 250.5);
+
+// 验证每位玩家划转后净值严格归零
+const netMap = new Map(
+  exactMatchPlayers.map((p) => [p.id, Math.round((p.cashOut - p.totalBuyIn) * 10)])
+);
+for (const t of transfers) {
+  const scaled = Math.round(t.amount * 10);
+  netMap.set(t.fromPlayerId, netMap.get(t.fromPlayerId) + scaled);
+  netMap.set(t.toPlayerId, netMap.get(t.toPlayerId) - scaled);
+}
+for (const val of netMap.values()) {
+  assert.equal(val, 0);
+}
+console.log('[PASS] settlement.ts 最优积分划转算法（等额剪枝 + 小数精度）测试通过');
+
+// 4. 测试归档与历史战绩聚合
+const settled = storage.settleActiveSession(ratioAdjusted, settlement.calculateOptimalTransfers(ratioAdjusted));
+assert.equal(settled.status, 'settled');
+assert.equal(storage.getActiveSession(), null);
+assert.equal(storage.getHistorySessions().length, 1);
+
+const careerStats = stats.computeAllPlayerStats(storage.getHistorySessions());
+assert.equal(careerStats.length, 4);
+assert.equal(careerStats[0].name, 'A');
+assert.equal(careerStats[0].winRate, 100);
+console.log('[PASS] stats.ts 历史战绩统计与常用玩家库沉淀测试通过');
+
+// 5. 全量合规红线扫描（严禁敏感词汇）
+const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注'];
+function scanDir(dir) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      scanDir(full);
+    } else if (/\.(ts|wxml|wxss|json)$/.test(entry.name)) {
+      const content = fs.readFileSync(full, 'utf8');
+      for (const word of BANNED_WORDS) {
+        assert.equal(
+          content.includes(word),
+          false,
+          `合规检查失败：文件 ${full} 包含敏感词「${word}」`
+        );
+      }
+    }
+  }
+}
+scanDir(MINIPROGRAM_DIR);
+console.log('[PASS] 全量代码与界面文案合规红线扫描通过（0 敏感词）');

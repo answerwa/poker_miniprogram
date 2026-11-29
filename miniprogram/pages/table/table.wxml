@@ -1,0 +1,115 @@
+<view class="table-page" wx:if="{{session}}">
+  <!-- 顶部牌局实时总览条 -->
+  <view class="summary-header">
+    <view class="summary-stats">
+      <view class="stat-col">
+        <text class="stat-label">总带入积分</text>
+        <text class="stat-val mono-num text-positive">{{totalBuyInText}}</text>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-col">
+        <text class="stat-label">总手数 ({{session.baseBuyIn}}/手)</text>
+        <text class="stat-val mono-num">{{totalHandsText}} 手</text>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-col">
+        <text class="stat-label">盲注 {{session.blindLevel}}</text>
+        <text class="stat-val mono-num">{{session.players.length}} 人</text>
+      </view>
+    </view>
+
+    <view class="summary-meta-bar">
+      <text class="meta-tip">在桌 {{activeCount}} 人 · 提前结账 {{cashedOutCount}} 人</text>
+      <view class="log-trigger" bindtap="onOpenLogs">
+        <text>流水记录</text>
+        <text class="log-badge mono-num">{{logCount}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 玩家记分卡片列表 -->
+  <scroll-view scroll-y class="player-scroll">
+    <block wx:if="{{session.players.length > 0}}">
+      <player-card
+        wx:for="{{session.players}}"
+        wx:key="id"
+        player="{{item}}"
+        baseBuyIn="{{session.baseBuyIn}}"
+        bind:buyin="onQuickBuyIn"
+        bind:custombuyin="onOpenCustomBuyIn"
+        bind:cashout="onOpenEarlyCashOut"
+      />
+    </block>
+
+    <view wx:else class="empty-table">
+      <text class="empty-title">牌桌暂无玩家</text>
+      <text class="empty-desc">点击下方「+ 添加玩家」快速入座并开始计分</text>
+    </view>
+
+    <view class="list-bottom-spacer"></view>
+  </scroll-view>
+
+  <!-- 底部单手高频操作栏（位于屏幕下半区） -->
+  <view class="bottom-dock">
+    <view
+      class="dock-btn dock-undo {{canUndo ? '' : 'dock-disabled'}}"
+      bindtap="onUndo"
+    >
+      撤销
+    </view>
+    <view class="dock-btn dock-add" bindtap="onOpenPlayerPicker">
+      + 添加玩家
+    </view>
+    <view class="dock-btn dock-settle" bindtap="onGoSettle">
+      结算平账
+    </view>
+  </view>
+
+  <!-- 自定义带入 / 提前结账弹窗 -->
+  <numeric-modal
+    visible="{{modalVisible}}"
+    title="{{modalTitle}}"
+    subtitle="{{modalSubtitle}}"
+    placeholder="{{modalPlaceholder}}"
+    initialValue="{{modalInitialValue}}"
+    allowZero="{{modalAllowZero}}"
+    quickAmounts="{{modalQuickAmounts}}"
+    confirmText="{{modalConfirmText}}"
+    bind:confirm="onConfirmModal"
+    bind:close="onCloseModal"
+  />
+
+  <!-- 添加玩家弹窗 -->
+  <quick-player-picker
+    visible="{{showPlayerPicker}}"
+    frequentPlayers="{{frequentPlayers}}"
+    seatedNames="{{seatedNames}}"
+    baseBuyIn="{{session.baseBuyIn}}"
+    showBuyInOption="{{true}}"
+    bind:add="onAddPlayer"
+    bind:close="onClosePlayerPicker"
+  />
+
+  <!-- 流水记录抽屉 -->
+  <view wx:if="{{showLogsDrawer}}" class="sheet-mask" bindtap="onCloseLogs">
+    <view class="sheet-panel" catchtap="noop">
+      <view class="sheet-header">
+        <text class="sheet-title">本场记分流水（{{logCount}}）</text>
+        <text class="sheet-close" bindtap="onCloseLogs">关闭</text>
+      </view>
+      <scroll-view scroll-y class="logs-scroll" wx:if="{{displayLogs.length > 0}}">
+        <view class="log-item" wx:for="{{displayLogs}}" wx:key="id">
+          <view class="log-left">
+            <text class="log-time mono-num">{{item.timeText}}</text>
+            <text class="log-name">{{item.playerName}}</text>
+            <text class="log-type">{{item.actionLabel}}</text>
+          </view>
+          <text class="log-amount mono-num {{item.type === 'cashout' ? 'text-gold' : 'text-positive'}}">
+            {{item.amountText}}
+          </text>
+        </view>
+      </scroll-view>
+      <view wx:else class="empty-logs">暂无记分流水</view>
+    </view>
+  </view>
+</view>

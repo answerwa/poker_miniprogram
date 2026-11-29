@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "牌桌计分",
+  "usingComponents": {
+    "player-card": "/components/player-card/player-card",
+    "numeric-modal": "/components/numeric-modal/numeric-modal",
+    "quick-player-picker": "/components/quick-player-picker/quick-player-picker"
+  }
+}

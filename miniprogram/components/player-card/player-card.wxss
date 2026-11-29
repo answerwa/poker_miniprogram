@@ -1,0 +1,169 @@
+.player-card {
+  background-color: #151f1a;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.player-card.is-cashed-out {
+  background-color: #121a16;
+  border-color: rgba(240, 185, 75, 0.28);
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22rpx;
+}
+
+.player-meta {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(45, 212, 142, 0.25), rgba(45, 212, 142, 0.08));
+  border: 1rpx solid rgba(45, 212, 142, 0.4);
+  color: #2dd48e;
+  font-size: 32rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.avatar-muted {
+  background: rgba(240, 185, 75, 0.14);
+  border-color: rgba(240, 185, 75, 0.4);
+  color: #f0b94b;
+}
+
+.name-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 6rpx;
+}
+
+.player-name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #ecf5f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260rpx;
+}
+
+.status-tag {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+}
+
+.status-active {
+  background-color: rgba(45, 212, 142, 0.12);
+  color: #2dd48e;
+}
+
+.status-done {
+  background-color: rgba(240, 185, 75, 0.16);
+  color: #f0b94b;
+}
+
+.sub-info {
+  font-size: 24rpx;
+  color: #8ea398;
+}
+
+.dot {
+  margin: 0 8rpx;
+  color: #5d7367;
+}
+
+.score-block {
+  text-align: right;
+  margin-left: 16rpx;
+  flex-shrink: 0;
+}
+
+.score-label {
+  display: block;
+  font-size: 20rpx;
+  color: #5d7367;
+  margin-bottom: 4rpx;
+}
+
+.score-val {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #ecf5f0;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.act-btn {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 8rpx;
+  border-radius: 16rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.act-btn:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+.act-primary {
+  flex: 1.35;
+  background-color: rgba(45, 212, 142, 0.18);
+  color: #2dd48e;
+  border: 1rpx solid rgba(45, 212, 142, 0.4);
+}
+
+.act-secondary {
+  flex: 1.35;
+  background-color: #1c2a23;
+  color: #d6e8de;
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
+}
+
+.act-ghost {
+  background-color: #19241f;
+  color: #9bb3a7;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.act-gold {
+  background-color: rgba(240, 185, 75, 0.14);
+  color: #f0b94b;
+  border: 1rpx solid rgba(240, 185, 75, 0.35);
+}
+
+.act-gold-outline {
+  background-color: transparent;
+  color: #f0b94b;
+  border: 1rpx dashed rgba(240, 185, 75, 0.45);
+}

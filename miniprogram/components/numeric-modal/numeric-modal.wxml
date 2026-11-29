@@ -1,0 +1,39 @@
+<view wx:if="{{visible}}" class="sheet-mask" bindtap="onMaskTap">
+  <view class="sheet-panel" catchtap="noop">
+    <view class="sheet-header">
+      <view>
+        <text class="sheet-title">{{title}}</text>
+        <text wx:if="{{subtitle}}" class="modal-subtitle">{{subtitle}}</text>
+      </view>
+      <text class="sheet-close" bindtap="onMaskTap">取消</text>
+    </view>
+
+    <view class="input-box">
+      <input
+        class="score-input mono-num"
+        type="digit"
+        focus="{{visible}}"
+        value="{{inputValue}}"
+        placeholder="{{placeholder}}"
+        placeholder-class="input-placeholder"
+        bindinput="onInput"
+        bindconfirm="onConfirm"
+      />
+      <text class="input-unit">分</text>
+    </view>
+
+    <view wx:if="{{quickOptions.length > 0}}" class="quick-grid">
+      <view
+        wx:for="{{quickOptions}}"
+        wx:key="value"
+        class="quick-chip mono-num"
+        data-value="{{item.value}}"
+        bindtap="onTapQuick"
+      >
+        {{item.label}}
+      </view>
+    </view>
+
+    <view class="btn-primary confirm-btn" bindtap="onConfirm">{{confirmText}}</view>
+  </view>
+</view>
