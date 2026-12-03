@@ -10,11 +10,14 @@ import type {
 import { generateId, getDefaultSessionTitle, roundScore } from './format';
 import type { DecodedSnapshot } from './snapshot';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const STORAGE_KEYS = {
   SCHEMA_VERSION: 'POKER_SCORER_SCHEMA_VERSION',
-  ACTIVE_SESSION: 'POKER_SCORER_ACTIVE_SESSION',
+  /** 旧版本单活动局存储键，仅用于升级迁移 */
+  LEGACY_ACTIVE_SESSION: 'POKER_SCORER_ACTIVE_SESSION',
+  ACTIVE_SESSIONS: 'POKER_SCORER_ACTIVE_SESSIONS',
+  CURRENT_ACTIVE_ID: 'POKER_SCORER_CURRENT_ACTIVE_ID',
   HISTORY_SESSIONS: 'POKER_SCORER_HISTORY_SESSIONS',
   FREQUENT_PLAYERS: 'POKER_SCORER_FREQUENT_PLAYERS',
 } as const;
@@ -60,29 +63,126 @@ export function setStorageAdapter(customAdapter: StorageAdapter): void {
   adapter = customAdapter;
 }
 
-/** 初始化本地存储与版本检查 */
+function readActiveSessions(): Session[] {
+  const list = adapter.get<Session[]>(STORAGE_KEYS.ACTIVE_SESSIONS);
+  if (!Array.isArray(list)) return [];
+  return list.filter((s) => s && s.status === 'active');
+}
+
+function writeActiveSessions(list: Session[]): void {
+  adapter.set(STORAGE_KEYS.ACTIVE_SESSIONS, list);
+}
+
+function readCurrentActiveId(): string | null {
+  const id = adapter.get<string>(STORAGE_KEYS.CURRENT_ACTIVE_ID);
+  return typeof id === 'string' && id ? id : null;
+}
+
+function writeCurrentActiveId(id: string | null): void {
+  if (id) {
+    adapter.set(STORAGE_KEYS.CURRENT_ACTIVE_ID, id);
+  } else {
+    adapter.remove(STORAGE_KEYS.CURRENT_ACTIVE_ID);
+  }
+}
+
+function pickCurrentActiveId(list: Session[]): string | null {
+  const currentId = readCurrentActiveId();
+  if (currentId && list.some((s) => s.id === currentId)) return currentId;
+  return list.length > 0 ? list[0].id : null;
+}
+
+/** 初始化本地存储与版本检查；旧版单活动局会自动迁移为多活动局列表 */
 export function initStorage(): void {
   const version = adapter.get<number>(STORAGE_KEYS.SCHEMA_VERSION);
-  if (version === null) {
+  if (version !== SCHEMA_VERSION) {
+    let list = readActiveSessions();
+    // 尚未建立多局列表时，把旧的单局记录迁进来
+    if (adapter.get<Session[]>(STORAGE_KEYS.ACTIVE_SESSIONS) === null) {
+      const legacy = adapter.get<Session>(STORAGE_KEYS.LEGACY_ACTIVE_SESSION);
+      if (legacy && legacy.status === 'active') list = [legacy];
+      adapter.remove(STORAGE_KEYS.LEGACY_ACTIVE_SESSION);
+    }
+    writeActiveSessions(list);
+    writeCurrentActiveId(pickCurrentActiveId(list));
     adapter.set(STORAGE_KEYS.SCHEMA_VERSION, SCHEMA_VERSION);
+  } else {
+    const list = readActiveSessions();
+    writeCurrentActiveId(pickCurrentActiveId(list));
   }
 }
 
-/** 读取当前进行中的对局 */
+/** 读取全部进行中的对局（当前正在打开的那场排在最前） */
+export function getActiveSessions(): Session[] {
+  const list = readActiveSessions();
+  const currentId = readCurrentActiveId();
+  return list.sort((a, b) => {
+    if (a.id === currentId) return -1;
+    if (b.id === currentId) return 1;
+    return b.createdAt - a.createdAt;
+  });
+}
+
+/** 当前正在打开的活动局 ID */
+export function getCurrentActiveSessionId(): string | null {
+  const list = readActiveSessions();
+  return pickCurrentActiveId(list);
+}
+
+/** 按 ID 读取某一场进行中的对局 */
+export function getActiveSessionById(sessionId: string): Session | null {
+  return readActiveSessions().find((s) => s.id === sessionId) ?? null;
+}
+
+/** 切换到指定进行中对局，切换后所有记分操作都作用于该局 */
+export function switchActiveSession(sessionId: string): Session | null {
+  const target = getActiveSessionById(sessionId);
+  if (!target) return null;
+  writeCurrentActiveId(target.id);
+  return target;
+}
+
+/** 读取当前正在打开的对局 */
 export function getActiveSession(): Session | null {
-  const session = adapter.get<Session>(STORAGE_KEYS.ACTIVE_SESSION);
-  if (!session || session.status !== 'active') {
-    return null;
-  }
-  return session;
+  const list = readActiveSessions();
+  const currentId = pickCurrentActiveId(list);
+  if (!currentId) return null;
+  return list.find((s) => s.id === currentId) ?? null;
 }
 
-/** 保存当前进行中的对局 */
+/**
+ * 保存当前对局；传入 null 表示关闭当前局（不是关闭全部）。
+ * 所有记分/结算函数仍只作用于“当前打开的那一局”。
+ */
 export function saveActiveSession(session: Session | null): void {
   if (!session) {
-    adapter.remove(STORAGE_KEYS.ACTIVE_SESSION);
+    const current = getActiveSession();
+    if (!current) return;
+    const next = readActiveSessions().filter((s) => s.id !== current.id);
+    writeActiveSessions(next);
+    writeCurrentActiveId(next.length > 0 ? next[0].id : null);
+    return;
+  }
+
+  const list = readActiveSessions();
+  const index = list.findIndex((s) => s.id === session.id);
+  if (index >= 0) {
+    list[index] = session;
   } else {
-    adapter.set(STORAGE_KEYS.ACTIVE_SESSION, session);
+    list.unshift(session);
+  }
+  writeActiveSessions(list);
+  writeCurrentActiveId(session.id);
+}
+
+/** 关闭指定进行中对局；不传则关闭当前局 */
+export function closeActiveSession(sessionId?: string): void {
+  const targetId = sessionId ?? getCurrentActiveSessionId();
+  if (!targetId) return;
+  const next = readActiveSessions().filter((s) => s.id !== targetId);
+  writeActiveSessions(next);
+  if (readCurrentActiveId() === targetId) {
+    writeCurrentActiveId(next.length > 0 ? next[0].id : null);
   }
 }
 

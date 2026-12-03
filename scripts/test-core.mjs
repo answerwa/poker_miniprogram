@@ -349,6 +349,60 @@ assert.deepEqual(layout2[1].tags.map((t) => t.text), ['BB']);
 assert.equal(seatLayout.getSeatTagText(layout2[0]), 'BTN/SB');
 console.log('[PASS] seat-layout.ts 桌面座位布局与 BTN/SB/BB 标记测试通过');
 
+// 4.3 多场进行中对局并存、切换、关闭与旧版单局迁移
+while (storage.getActiveSession()) storage.closeActiveSession();
+const multiA = storage.createSession({
+  title: '同时进行的 A 局',
+  blindLevel: '1/2',
+  baseBuyIn: 100,
+  initialPlayerNames: ['甲', '乙'],
+});
+const multiB = storage.createSession({
+  title: '同时进行的 B 局',
+  blindLevel: '2/5',
+  baseBuyIn: 200,
+  initialPlayerNames: ['丙', '丁'],
+});
+assert.equal(storage.getActiveSessions().length, 2);
+assert.equal(storage.getActiveSession().id, multiB.id);
+
+const bPlayer = multiB.players[0];
+const bAfter = storage.recordPlayerBuyIn(bPlayer.id, 50);
+assert.equal(bAfter.id, multiB.id);
+assert.equal(
+  storage.getActiveSessionById(multiA.id).logs.length,
+  multiA.logs.length
+);
+
+assert.equal(storage.switchActiveSession(multiA.id).id, multiA.id);
+const aAfter = storage.recordPlayerBuyIn(multiA.players[0].id, 25);
+assert.equal(aAfter.id, multiA.id);
+assert.equal(
+  storage.getActiveSessionById(multiB.id).logs.length,
+  bAfter.logs.length
+);
+
+storage.closeActiveSession();
+assert.equal(storage.getActiveSessions().length, 1);
+assert.equal(storage.getActiveSession().id, multiB.id);
+while (storage.getActiveSession()) storage.closeActiveSession();
+
+// 模拟旧版本单局缓存，验证升级后自动迁移为多局列表
+mem.set('POKER_SCORER_ACTIVE_SESSION', {
+  ...multiA,
+  id: 'legacy-session',
+  title: '旧版单局',
+  status: 'active',
+});
+mem.delete('POKER_SCORER_ACTIVE_SESSIONS');
+mem.delete('POKER_SCORER_CURRENT_ACTIVE_ID');
+mem.delete('POKER_SCORER_SCHEMA_VERSION');
+storage.initStorage();
+assert.equal(storage.getActiveSessions().length, 1);
+assert.equal(storage.getActiveSession().id, 'legacy-session');
+while (storage.getActiveSession()) storage.closeActiveSession();
+console.log('[PASS] storage.ts 多场进行中对局并存/切换/关闭与旧版迁移测试通过');
+
 // 5. 全量合规红线扫描（严禁敏感词汇及棋牌/线下场馆联想词）
 const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上', '德州', '牌局', '牌桌'];
 function scanDir(dir) {

@@ -2,19 +2,31 @@ import { FrequentPlayer, Session } from '../../types/index';
 import { formatScore, getDefaultSessionTitle } from '../../utils/format';
 import { enableShareMenu } from '../../utils/share';
 import {
-  abandonActiveSession,
+  closeActiveSession,
   createSession,
   getActiveSession,
+  getActiveSessions,
   getFrequentPlayers,
   getHistorySessions,
+  switchActiveSession,
 } from '../../utils/storage';
 
 const BLIND_PRESETS = ['1/2', '2/5', '5/10', '10/20'];
 const BUYIN_PRESETS = [100, 200, 500, 1000];
 
+interface ActiveSessionItem {
+  id: string;
+  title: string;
+  blindLevel: string;
+  playerCount: number;
+  totalBuyInText: string;
+  isCurrent: boolean;
+}
+
 Page({
   data: {
     activeSession: null as Session | null,
+    activeSessions: [] as ActiveSessionItem[],
     activeTotalBuyIn: '0',
     historyCount: 0,
 
@@ -33,17 +45,10 @@ Page({
     frequentPlayers: [] as FrequentPlayer[],
     selectedPlayerNames: [] as string[],
     showPlayerPicker: false,
-    hasAutoRecovered: false,
   },
 
   onLoad() {
     enableShareMenu();
-    // 后台被系统回收重启后，若存在进行中对局则自动恢复直达桌面
-    const active = getActiveSession();
-    if (active && !this.data.hasAutoRecovered) {
-      this.setData({ hasAutoRecovered: true });
-      wx.navigateTo({ url: '/pages/table/table' });
-    }
   },
 
   onShow() {
@@ -52,6 +57,16 @@ Page({
 
   refreshState() {
     const active = getActiveSession();
+    const activeSessions: ActiveSessionItem[] = getActiveSessions().map((s) => ({
+      id: s.id,
+      title: s.title,
+      blindLevel: s.blindLevel,
+      playerCount: s.players.length,
+      totalBuyInText: formatScore(
+        s.players.reduce((sum, p) => sum + p.totalBuyIn, 0)
+      ),
+      isCurrent: s.id === active?.id,
+    }));
     const history = getHistorySessions();
     const frequentPlayers = getFrequentPlayers();
 
@@ -62,6 +77,7 @@ Page({
 
     this.setData({
       activeSession: active,
+      activeSessions,
       activeTotalBuyIn: formatScore(totalBuyIn),
       historyCount: history.length,
       frequentPlayers,
@@ -129,20 +145,40 @@ Page({
   },
 
   onResumeActive() {
-    wx.navigateTo({ url: '/pages/table/table' });
+    const id = this.data.activeSession?.id;
+    wx.navigateTo({
+      url: id ? `/pages/table/table?id=${id}` : '/pages/table/table',
+    });
   },
 
-  onAbandonActive() {
+  /** 进入某一场进行中的对局 */
+  onSwitchSession(e: WechatMiniprogram.CustomEvent) {
+    const id = String(e.currentTarget.dataset.id || '');
+    if (!id) return;
+    const target = switchActiveSession(id);
+    if (!target) {
+      wx.showToast({ title: '该对局已不存在', icon: 'none' });
+      this.refreshState();
+      return;
+    }
+    wx.navigateTo({ url: `/pages/table/table?id=${id}` });
+  },
+
+  /** 关闭某一场进行中的对局，不影响其它对局 */
+  onCloseSession(e: WechatMiniprogram.CustomEvent) {
+    const id = String(e.currentTarget.dataset.id || '');
+    const target = this.data.activeSessions.find((s) => s.id === id);
+    if (!id || !target) return;
     wx.showModal({
-      title: '放弃当前对局',
-      content: '放弃后当前未结算的计分记录将被清空且无法恢复，确认放弃吗？',
-      confirmText: '确认放弃',
+      title: '关闭对局',
+      content: `关闭「${target.title}」后，该场未结算记录将被清空且无法恢复；其它对局不受影响。确认关闭吗？`,
+      confirmText: '确认关闭',
       confirmColor: '#f26c6c',
       success: (res) => {
         if (res.confirm) {
-          abandonActiveSession();
+          closeActiveSession(id);
           this.refreshState();
-          wx.showToast({ title: '已清空当前对局', icon: 'none' });
+          wx.showToast({ title: '对局已关闭', icon: 'none' });
         }
       },
     });
@@ -158,30 +194,15 @@ Page({
       return;
     }
 
-    const startNow = () => {
-      createSession({
-        title: this.data.title,
-        blindLevel: this.data.blindLevel,
-        baseBuyIn: finalBuyIn,
-        initialPlayerNames: this.data.selectedPlayerNames,
-      });
-      this.setData({ title: '', selectedPlayerNames: [] });
-      wx.navigateTo({ url: '/pages/table/table' });
-    };
-
-    if (this.data.activeSession) {
-      wx.showModal({
-        title: '存在进行中的对局',
-        content: '开启新对局将覆盖当前未结算对局，建议先完成结算或继续当前对局。确认覆盖吗？',
-        confirmText: '覆盖开局',
-        confirmColor: '#f26c6c',
-        success: (res) => {
-          if (res.confirm) startNow();
-        },
-      });
-    } else {
-      startNow();
-    }
+    const session = createSession({
+      title: this.data.title,
+      blindLevel: this.data.blindLevel,
+      baseBuyIn: finalBuyIn,
+      initialPlayerNames: this.data.selectedPlayerNames,
+    });
+    this.setData({ title: '', selectedPlayerNames: [] });
+    wx.navigateTo({ url: `/pages/table/table?id=${session.id}` });
+    wx.showToast({ title: '新对局已开启，原对局已保留', icon: 'none' });
   },
 
   onGoHistory() {

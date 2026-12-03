@@ -252,7 +252,7 @@ Page({
 
     const existing = getActiveSession();
     const content = existing
-      ? `你本地已有进行中的对局「${existing.title}」，接手「${snap.title}」将覆盖本地未结算对局，确认继续吗？`
+      ? `你本地正在记分「${existing.title}」。接手「${snap.title}」会作为新对局加入，原对局会保留，确认继续吗？`
       : `确认将「${snap.title}」（${snap.players.length}人，总带入 ${this.data.totalBuyInText} 分）导入到本地并接手继续计分吗？`;
 
     wx.showModal({

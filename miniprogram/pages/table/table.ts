@@ -11,11 +11,13 @@ import {
   addPlayerToActiveSession,
   canUndoActiveSession,
   getActiveSession,
+  getCurrentActiveSessionId,
   getFrequentPlayers,
   markActiveSessionShared,
   randomizeActiveSessionSeats,
   recordPlayerBuyIn,
   recordPlayerCashOut,
+  switchActiveSession,
   undoLastAction,
 } from '../../utils/storage';
 
@@ -47,6 +49,8 @@ function getLogActionLabel(type: Log['type']): string {
 Page({
   data: {
     session: null as Session | null,
+    /** 当前桌面页绑定的对局 ID，防止返回旧页面时串局 */
+    sessionId: '',
     totalBuyInText: '0',
     totalHandsText: '0',
     activeCount: 0,
@@ -84,9 +88,20 @@ Page({
     enableShareMenu();
     // 朋友圈卡片只能带 query，打开时仍是桌面页；有快照参数则转交快照页
     if (redirectSnapshotQuery(query)) return;
+    // 从首页指定某一场对局进入时，先把它设为当前局
+    if (query.id) switchActiveSession(query.id);
+    this.setData({ sessionId: getCurrentActiveSessionId() ?? '' });
   },
 
   onShow() {
+    // 页面栈里可能存在多场对局的桌面页，回到旧页面时切回它绑定的那场
+    const expectedId = this.data.sessionId;
+    if (expectedId && getCurrentActiveSessionId() !== expectedId) {
+      if (!switchActiveSession(expectedId)) {
+        wx.redirectTo({ url: '/pages/home/home' });
+        return;
+      }
+    }
     this.syncSession();
   },
 
