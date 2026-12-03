@@ -14,6 +14,11 @@ import {
   calculateVenueSplitShares,
   generateTextReport,
 } from '../../utils/settlement';
+import {
+  enableShareMenu,
+  getShareQuery,
+  redirectSnapshotQuery,
+} from '../../utils/share';
 import { buildShareCardPayload } from '../../utils/snapshot';
 import { getActiveSession, settleActiveSession } from '../../utils/storage';
 
@@ -75,7 +80,11 @@ Page({
     reportText: '',
   },
 
-  onLoad() {
+  onLoad(query: Record<string, string | undefined>) {
+    enableShareMenu();
+    // 朋友圈卡片只能带 query，打开时仍是结算页；有快照参数则转交快照页
+    if (redirectSnapshotQuery(query)) return;
+
     const session = getActiveSession();
     if (!session) {
       wx.redirectTo({ url: '/pages/home/home' });
@@ -434,8 +443,8 @@ Page({
     });
   },
 
-  /** 转发本场结算战报卡片到微信群 */
-  onShareAppMessage() {
+  /** 构造本场结算战报的分享内容 */
+  getSharePayload() {
     const session = this.data.session;
     if (!session) {
       return {
@@ -452,5 +461,19 @@ Page({
       venueSplit: this.data.venueSplitConfig,
     };
     return buildShareCardPayload(snapshotSession);
+  },
+
+  /** 转发本场结算战报卡片到微信群 */
+  onShareAppMessage() {
+    return this.getSharePayload();
+  },
+
+  /** 分享到朋友圈：快照参数放进 query，打开时由 onLoad 转到快照页 */
+  onShareTimeline() {
+    const payload = this.getSharePayload();
+    return {
+      title: payload.title,
+      query: getShareQuery(payload.path),
+    };
   },
 });

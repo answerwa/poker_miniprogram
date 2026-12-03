@@ -309,6 +309,24 @@ assert.equal(
 storage.abandonActiveSession();
 console.log('[PASS] storage.ts 随机分座与中途自动分座测试通过');
 
+// 4.1 分享工具：朋友圈 query 提取与快照参数跳转
+const share = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/share.ts')).href);
+assert.equal(share.getShareQuery('/pages/snapshot/snapshot?d=abc&handover=1'), 'd=abc&handover=1');
+assert.equal(share.getShareQuery('/pages/home/home'), '');
+let redirectedUrl = '';
+let shareMenus = [];
+globalThis.wx = {
+  redirectTo: ({ url }) => { redirectedUrl = url; },
+  showShareMenu: (opts) => { shareMenus = opts.menus; },
+};
+assert.equal(share.redirectSnapshotQuery({}), false);
+assert.equal(redirectedUrl, '');
+assert.equal(share.redirectSnapshotQuery({ d: '%7B%22t%22%3A1%7D' }), true);
+assert.equal(redirectedUrl, '/pages/snapshot/snapshot?d=%257B%2522t%2522%253A1%257D');
+share.enableShareMenu();
+assert.deepEqual(shareMenus, ['shareAppMessage', 'shareTimeline']);
+console.log('[PASS] share.ts 分享菜单与朋友圈 query 跳转测试通过');
+
 // 5. 全量合规红线扫描（严禁敏感词汇及棋牌/线下场馆联想词）
 const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上', '德州', '牌局', '牌桌'];
 function scanDir(dir) {

@@ -10,6 +10,11 @@ import {
   calculateOptimalTransfers,
   generateTextReport,
 } from '../../utils/settlement';
+import {
+  enableShareMenu,
+  getShareQuery,
+  redirectSnapshotQuery,
+} from '../../utils/share';
 import { buildShareCardPayload } from '../../utils/snapshot';
 import {
   deleteHistorySession,
@@ -44,6 +49,10 @@ Page({
   },
 
   onLoad(query: Record<string, string | undefined>) {
+    enableShareMenu();
+    // 朋友圈卡片只能带 query，打开时仍是详情页；有快照参数则转交快照页
+    if (redirectSnapshotQuery(query)) return;
+
     const id = query.id;
     const fromSettle = query.fromSettle === '1';
     if (!id) {
@@ -164,8 +173,8 @@ Page({
     });
   },
 
-  /** 转发历史单场战报卡片到微信群 */
-  onShareAppMessage() {
+  /** 构造单场战报的分享内容 */
+  getSharePayload() {
     const session = this.data.session;
     if (!session) {
       return {
@@ -174,5 +183,19 @@ Page({
       };
     }
     return buildShareCardPayload(session);
+  },
+
+  /** 转发历史单场战报卡片到微信群 */
+  onShareAppMessage() {
+    return this.getSharePayload();
+  },
+
+  /** 分享到朋友圈：快照参数放进 query，打开时由 onLoad 转到快照页 */
+  onShareTimeline() {
+    const payload = this.getSharePayload();
+    return {
+      title: payload.title,
+      query: getShareQuery(payload.path),
+    };
   },
 });

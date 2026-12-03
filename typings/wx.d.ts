@@ -27,6 +27,11 @@ declare function Page<D extends Record<string, any>, M extends Record<string, an
       path?: string;
       imageUrl?: string;
     };
+    onShareTimeline?: () => {
+      title?: string;
+      query?: string;
+      imageUrl?: string;
+    };
     setData?: (data: Partial<D> & Record<string, any>, callback?: () => void) => void;
   } & M &
     ThisType<{ data: D; setData: (data: Record<string, any>, callback?: () => void) => void } & M>
@@ -93,4 +98,10 @@ declare const wx: {
   }): void;
   vibrateShort(options?: { type?: 'heavy' | 'medium' | 'light' }): void;
   setNavigationBarTitle(options: { title: string }): void;
+  showShareMenu(options: {
+    withShareTicket?: boolean;
+    menus?: Array<'shareAppMessage' | 'shareTimeline'>;
+    success?: () => void;
+    fail?: (err: any) => void;
+  }): void;
 };

@@ -1,5 +1,6 @@
 import { FrequentPlayer, Session } from '../../types/index';
 import { formatScore, getDefaultSessionTitle } from '../../utils/format';
+import { enableShareMenu } from '../../utils/share';
 import {
   abandonActiveSession,
   createSession,
@@ -36,6 +37,7 @@ Page({
   },
 
   onLoad() {
+    enableShareMenu();
     // 后台被系统回收重启后，若存在进行中对局则自动恢复直达桌面
     const active = getActiveSession();
     if (active && !this.data.hasAutoRecovered) {
@@ -184,5 +186,20 @@ Page({
 
   onGoHistory() {
     wx.navigateTo({ url: '/pages/history/history' });
+  },
+
+  /** 页面需声明 onShareAppMessage，右上角菜单的「转发给朋友」才会启用 */
+  onShareAppMessage() {
+    return {
+      title: '好友桌游计分 · 纯本地快捷记分，约局记分一秒上手',
+      path: '/pages/home/home',
+    };
+  },
+
+  /** 朋友圈分享不支持自定义 path，打开时仍进入当前页面 */
+  onShareTimeline() {
+    return {
+      title: '好友桌游计分 · 纯本地快捷记分，约局记分一秒上手',
+    };
   },
 });

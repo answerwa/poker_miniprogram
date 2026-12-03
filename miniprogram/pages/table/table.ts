@@ -1,5 +1,10 @@
 import { FrequentPlayer, Log, Player, Session } from '../../types/index';
 import { formatHands, formatScore, formatTime, roundScore } from '../../utils/format';
+import {
+  enableShareMenu,
+  getShareQuery,
+  redirectSnapshotQuery,
+} from '../../utils/share';
 import { buildShareCardPayload, getUnsyncedShareCount } from '../../utils/snapshot';
 import {
   addPlayerToActiveSession,
@@ -70,6 +75,12 @@ Page({
     modalAllowZero: false,
     modalQuickAmounts: [] as number[],
     modalConfirmText: '确认',
+  },
+
+  onLoad(query: Record<string, string | undefined>) {
+    enableShareMenu();
+    // 朋友圈卡片只能带 query，打开时仍是桌面页；有快照参数则转交快照页
+    if (redirectSnapshotQuery(query)) return;
   },
 
   onShow() {
@@ -339,8 +350,8 @@ Page({
     wx.navigateTo({ url: '/pages/settle/settle' });
   },
 
-  /** 转发当前桌面战况快照或移交记分卡片到微信群/好友 */
-  onShareAppMessage(options?: { from: 'button' | 'menu'; target?: any }) {
+  /** 构造当前桌面战况的分享内容，并清掉「未同步变动」提醒 */
+  getCurrentSharePayload(mode: 'snapshot' | 'handover' = 'snapshot') {
     const session = this.data.session;
     if (!session) {
       return {
@@ -348,11 +359,25 @@ Page({
         path: '/pages/home/home',
       };
     }
-    const shareType = options?.target?.dataset?.shareType;
-    const mode = shareType === 'handover' ? 'handover' : 'snapshot';
     const payload = buildShareCardPayload(session, mode);
     markActiveSessionShared();
     this.setData({ unsyncedShareCount: 0, showLogsDrawer: false });
     return payload;
+  },
+
+  /** 转发当前桌面战况快照或移交记分卡片到微信群/好友 */
+  onShareAppMessage(options?: { from: 'button' | 'menu'; target?: any }) {
+    const shareType = options?.target?.dataset?.shareType;
+    const mode = shareType === 'handover' ? 'handover' : 'snapshot';
+    return this.getCurrentSharePayload(mode);
+  },
+
+  /** 分享到朋友圈：快照参数放进 query，打开时由 onLoad 转到快照页 */
+  onShareTimeline() {
+    const payload = this.getCurrentSharePayload('snapshot');
+    return {
+      title: payload.title,
+      query: getShareQuery(payload.path),
+    };
   },
 });

@@ -6,6 +6,7 @@ import {
   formatSignedScore,
   roundScore,
 } from '../../utils/format';
+import { enableShareMenu } from '../../utils/share';
 import { computeAllPlayerStats } from '../../utils/stats';
 import { getHistorySessions } from '../../utils/storage';
 
@@ -45,6 +46,10 @@ Page({
     sessions: [] as DisplaySessionItem[],
     ranking: [] as DisplayPlayerStat[],
     totalSessionsCount: 0,
+  },
+
+  onLoad() {
+    enableShareMenu();
   },
 
   onShow() {
@@ -126,5 +131,27 @@ Page({
   onOpenDetail(e: WechatMiniprogram.CustomEvent) {
     const id = String(e.currentTarget.dataset.id);
     wx.navigateTo({ url: `/pages/history-detail/history-detail?id=${id}` });
+  },
+
+  /** 转发给朋友：历史数据仅存在本机，卡片落到首页避免误导 */
+  onShareAppMessage() {
+    return {
+      title: this.getShareTitle(),
+      path: '/pages/home/home',
+    };
+  },
+
+  /** 分享到朋友圈：朋友圈卡片只能带 query，打开时仍是历史页 */
+  onShareTimeline() {
+    return {
+      title: this.getShareTitle(),
+    };
+  },
+
+  getShareTitle() {
+    const count = this.data.totalSessionsCount;
+    return count > 0
+      ? `好友桌游计分 · 已记录 ${count} 场对局，查战绩看排行`
+      : '好友桌游计分 · 纯本地快捷记分，约局记分一秒上手';
   },
 });

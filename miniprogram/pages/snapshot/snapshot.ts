@@ -11,6 +11,7 @@ import {
   calculateOptimalTransfers,
   generateTextReport,
 } from '../../utils/settlement';
+import { enableShareMenu } from '../../utils/share';
 import {
   DecodedSnapshot,
   decodeSessionSnapshot,
@@ -78,6 +79,7 @@ Page({
   },
 
   onLoad(query: Record<string, string | undefined>) {
+    enableShareMenu();
     const raw = query.d;
     const isHandover = query.handover === '1';
     const decoded = decodeSessionSnapshot(raw);
@@ -197,19 +199,35 @@ Page({
     });
   },
 
+  getShareTitle() {
+    const snap = this.data.snapshot;
+    if (!snap) return '好友桌游计分 · 纯本地快捷记分';
+    const suffix = this.data.isSettled ? '点击查看完整战报与划转' : '点击查看当前带入明细';
+    return `【${snap.title}】${snap.players.length}人 · 总带入 ${this.data.totalBuyInText} 分，${suffix}`;
+  },
+
   /** 支持群友二次转发该快照卡片 */
   onShareAppMessage() {
-    const snap = this.data.snapshot;
-    if (!snap) {
+    if (!this.data.snapshot) {
       return {
         title: '好友桌游计分 · 纯本地快捷记分',
         path: '/pages/home/home',
       };
     }
-    const suffix = this.data.isSettled ? '点击查看完整战报与划转' : '点击查看当前带入明细';
     return {
-      title: `【${snap.title}】${snap.players.length}人 · 总带入 ${this.data.totalBuyInText} 分，${suffix}`,
+      title: this.getShareTitle(),
       path: `/pages/snapshot/snapshot?d=${encodeURIComponent(this.data.rawParam)}`,
+    };
+  },
+
+  /** 支持群友从朋友圈二次打开该快照卡片 */
+  onShareTimeline() {
+    if (!this.data.snapshot) {
+      return { title: '好友桌游计分 · 纯本地快捷记分' };
+    }
+    return {
+      title: this.getShareTitle(),
+      query: `d=${encodeURIComponent(this.data.rawParam)}`,
     };
   },
 
