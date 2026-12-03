@@ -145,16 +145,34 @@
         <text class="sheet-close" bindtap="onCloseSeatModal">关闭</text>
       </view>
 
-      <scroll-view scroll-y class="seat-scroll">
-        <view class="seat-grid">
-          <view class="seat-cell" wx:for="{{seatList}}" wx:key="seatNumber">
-            <text class="seat-num mono-num">{{item.seatNumber}}号位</text>
-            <text class="seat-player">{{item.name}}</text>
-          </view>
+      <view class="seat-visual">
+        <view class="seat-felt">
+          <text class="felt-label">座位示意</text>
+          <text class="felt-blinds mono-num">盲注 {{session.blindLevel}}</text>
         </view>
-      </scroll-view>
 
-      <text class="seat-tip">中途新增玩家将自动随机分配空位或插入在桌玩家下家</text>
+        <view
+          wx:for="{{seatViews}}"
+          wx:key="seatNumber"
+          class="seat-dot {{isCompactSeats ? 'seat-dot-compact' : ''}}"
+          style="{{item.positionStyle}}"
+        >
+          <view wx:if="{{item.tags.length > 0}}" class="seat-tags">
+            <text
+              wx:for="{{item.tags}}"
+              wx:for-item="tag"
+              wx:key="text"
+              class="seat-tag tag-{{tag.tone}}"
+            >{{tag.text}}</text>
+          </view>
+          <view class="seat-face">
+            <text class="seat-face-name">{{item.name}}</text>
+          </view>
+          <text class="seat-index mono-num">{{item.seatNumber}}号</text>
+        </view>
+      </view>
+
+      <text class="seat-tip">按座次默认标记：1号 BTN、2号 SB、3号 BB；两人局 BTN 兼 SB</text>
 
       <view class="seat-footer">
         <view class="btn-secondary seat-btn-left" bindtap="onReRandomizeSeats">重新随机</view>

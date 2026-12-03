@@ -327,6 +327,28 @@ share.enableShareMenu();
 assert.deepEqual(shareMenus, ['shareAppMessage', 'shareTimeline']);
 console.log('[PASS] share.ts 分享菜单与朋友圈 query 跳转测试通过');
 
+// 4.2 桌面座位布局：Button / 小盲 / 大盲标记
+const seatLayout = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/seat-layout.ts')).href);
+const layout3 = seatLayout.buildSeatLayout([
+  { seatNumber: 1, name: 'A' },
+  { seatNumber: 2, name: 'B' },
+  { seatNumber: 3, name: 'C' },
+]);
+assert.equal(layout3.length, 3);
+assert.deepEqual(layout3[0].tags.map((t) => t.text), ['BTN']);
+assert.deepEqual(layout3[1].tags.map((t) => t.text), ['SB']);
+assert.deepEqual(layout3[2].tags.map((t) => t.text), ['BB']);
+assert.ok(layout3[0].positionStyle.includes('left:50.0%'));
+assert.ok(layout3[0].positionStyle.includes('top:84.0%'));
+const layout2 = seatLayout.buildSeatLayout([
+  { seatNumber: 1, name: 'A' },
+  { seatNumber: 2, name: 'B' },
+]);
+assert.deepEqual(layout2[0].tags.map((t) => t.text), ['BTN', 'SB']);
+assert.deepEqual(layout2[1].tags.map((t) => t.text), ['BB']);
+assert.equal(seatLayout.getSeatTagText(layout2[0]), 'BTN/SB');
+console.log('[PASS] seat-layout.ts 桌面座位布局与 BTN/SB/BB 标记测试通过');
+
 // 5. 全量合规红线扫描（严禁敏感词汇及棋牌/线下场馆联想词）
 const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上', '德州', '牌局', '牌桌'];
 function scanDir(dir) {

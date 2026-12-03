@@ -1,5 +1,6 @@
 import { FrequentPlayer, Log, Player, Session } from '../../types/index';
 import { formatHands, formatScore, formatTime, roundScore } from '../../utils/format';
+import { buildSeatLayout, getSeatTagText, SeatView } from '../../utils/seat-layout';
 import {
   enableShareMenu,
   getShareQuery,
@@ -57,6 +58,8 @@ Page({
     unsyncedShareCount: 0,
     hasAssignedSeats: false,
     seatList: [] as Array<{ seatNumber: number; name: string }>,
+    seatViews: [] as SeatView[],
+    isCompactSeats: false,
     displayLogs: [] as DisplayLog[],
 
     // 弹窗状态
@@ -132,6 +135,8 @@ Page({
       unsyncedShareCount,
       hasAssignedSeats: seatList.length > 0,
       seatList,
+      seatViews: buildSeatLayout(seatList),
+      isCompactSeats: seatList.length > 8,
       displayLogs,
     });
   },
@@ -319,7 +324,10 @@ Page({
     if (!session || seatList.length === 0) return;
     const lines = [
       `【${session.title} · 随机座位表】`,
-      ...seatList.map((s) => `${s.seatNumber}号位：${s.name}`),
+      ...this.data.seatViews.map((seat) => {
+        const tagText = getSeatTagText(seat);
+        return `${seat.seatNumber}号位：${seat.name}${tagText ? `（${tagText}）` : ''}`;
+      }),
     ];
     wx.setClipboardData({
       data: lines.join('\n'),
