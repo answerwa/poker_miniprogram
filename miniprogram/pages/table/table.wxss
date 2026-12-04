@@ -324,13 +324,6 @@
   color: rgba(236, 245, 240, 0.5);
 }
 
-.felt-blinds {
-  margin-top: 12rpx;
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #f0b94b;
-}
-
 .seat-dot {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -357,21 +350,9 @@
   white-space: nowrap;
 }
 
-.tag-button {
+.tag-dealer {
   color: #0d1310;
   background-color: #f0b94b;
-}
-
-.tag-small-blind {
-  color: #cfe6ff;
-  background-color: rgba(88, 166, 255, 0.28);
-  border: 1rpx solid rgba(88, 166, 255, 0.6);
-}
-
-.tag-big-blind {
-  color: #ffd9d9;
-  background-color: rgba(242, 108, 108, 0.28);
-  border: 1rpx solid rgba(242, 108, 108, 0.6);
 }
 
 .seat-face {

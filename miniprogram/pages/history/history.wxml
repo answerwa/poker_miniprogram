@@ -29,7 +29,6 @@
       >
         <view class="s-top">
           <text class="s-title">{{item.title}}</text>
-          <text class="s-blind mono-num">{{item.blindLevel}}</text>
         </view>
         <view class="s-meta">
           <text class="mono-num">{{item.dateText}}</text>

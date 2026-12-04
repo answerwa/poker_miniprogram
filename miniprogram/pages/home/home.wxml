@@ -23,8 +23,6 @@
         </view>
         <text class="active-title">{{item.title}}</text>
         <view class="active-meta">
-          <text>盲注 {{item.blindLevel}}</text>
-          <text class="meta-sep">·</text>
           <text class="mono-num">{{item.playerCount}} 人</text>
           <text class="meta-sep">·</text>
           <text>总带入 </text>
@@ -51,30 +49,6 @@
           placeholder="{{defaultTitlePlaceholder}}"
           placeholder-class="input-ph"
           bindinput="onTitleInput"
-        />
-      </view>
-
-      <!-- 盲注级别 -->
-      <view class="form-item">
-        <text class="form-label">盲注级别</text>
-        <view class="chip-row">
-          <view
-            wx:for="{{blindPresets}}"
-            wx:key="*this"
-            class="preset-chip mono-num {{blindLevel === item && !customBlind ? 'preset-chip-active' : ''}}"
-            data-blind="{{item}}"
-            bindtap="onSelectBlindPreset"
-          >
-            {{item}}
-          </view>
-        </view>
-        <input
-          class="text-input compact-input"
-          value="{{customBlind}}"
-          maxlength="12"
-          placeholder="自定义盲注（如 2/4 或 1/2/4）"
-          placeholder-class="input-ph"
-          bindinput="onCustomBlindInput"
         />
       </view>
 

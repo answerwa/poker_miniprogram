@@ -19,7 +19,6 @@
       <view class="card overview-card">
         <view class="ov-head">
           <text class="ov-title">{{snapshot.title}}</text>
-          <text class="ov-blind mono-num">{{snapshot.blindLevel}}</text>
         </view>
         <view class="ov-grid">
           <view class="ov-item">
@@ -48,7 +47,7 @@
         <view wx:if="{{isSettled}}" class="table-head">
           <text class="col-name">玩家</text>
           <text class="col-num">带入</text>
-          <text class="col-num">结账</text>
+          <text class="col-num">离桌</text>
           <text class="col-num">净胜</text>
         </view>
 

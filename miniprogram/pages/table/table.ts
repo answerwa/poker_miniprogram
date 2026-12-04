@@ -38,7 +38,7 @@ function getLogActionLabel(type: Log['type']): string {
     case 'rebuy':
       return '追加带入';
     case 'cashout':
-      return '提前结账';
+      return '提前离桌';
     case 'adjust':
       return '系统平账';
     default:
@@ -71,7 +71,7 @@ Page({
     showLogsDrawer: false,
     showSeatModal: false,
 
-    // 数值输入弹窗（复用：自定义带入 / 提前结账）
+    // 数值输入弹窗（复用：自定义带入 / 提前离桌）
     modalVisible: false,
     modalMode: 'buyin' as 'buyin' | 'cashout',
     modalPlayerId: '',
@@ -195,21 +195,21 @@ Page({
     });
   },
 
-  /** 打开提前结账弹窗 */
+  /** 打开提前离桌弹窗 */
   onOpenEarlyCashOut(e: WechatMiniprogram.CustomEvent<{ player: Player }>) {
     const { player } = e.detail;
     this.setData({
       modalVisible: true,
       modalMode: 'cashout',
       modalPlayerId: player.id,
-      modalTitle: `${player.name} · 提前结账`,
+      modalTitle: `${player.name} · 提前离桌`,
       modalSubtitle: `累计带入 ${formatScore(player.totalBuyIn)} 分，请输入当前剩余积分`,
       modalPlaceholder: '剩余积分（清零可输入 0）',
       modalInitialValue:
         player.cashOut !== null ? formatScore(player.cashOut) : '',
       modalAllowZero: true,
       modalQuickAmounts: [0, player.totalBuyIn],
-      modalConfirmText: '确认提前结账',
+      modalConfirmText: '确认提前离桌',
     });
   },
 
@@ -228,7 +228,7 @@ Page({
     } else {
       recordPlayerCashOut(modalPlayerId, amount);
       wx.vibrateShort({ type: 'light' });
-      wx.showToast({ title: `已记录结账 ${formatScore(amount)} 分`, icon: 'none' });
+      wx.showToast({ title: `已记录离桌 ${formatScore(amount)} 分`, icon: 'none' });
     }
 
     this.setData({ modalVisible: false });

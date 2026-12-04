@@ -1,7 +1,7 @@
 /** 座位示意图上的标记 */
 export interface SeatTag {
   text: string;
-  tone: 'button' | 'small-blind' | 'big-blind';
+  tone: 'dealer';
 }
 
 /** 座位示意图上的单个座位 */
@@ -17,10 +17,7 @@ const RADIUS_X = 36;
 const RADIUS_Y = 34;
 
 /**
- * 按座次把玩家均匀铺在椭圆桌面上，并按常见规则标出 BTN / SB / BB：
- * - 3 人及以上：1 号 BTN、2 号 SB、3 号 BB；
- * - 2 人：1 号 BTN 兼 SB、2 号 BB；
- * - 1 人：只标 BTN。
+ * 按座次把玩家均匀铺在椭圆桌面上，只在 1 号位标记 D（dealer，发牌位）。
  */
 export function buildSeatLayout(
   seats: Array<{ seatNumber: number; name: string }>
@@ -36,14 +33,7 @@ export function buildSeatLayout(
 
     const tags: SeatTag[] = [];
     if (seat.seatNumber === 1) {
-      tags.push({ text: 'BTN', tone: 'button' });
-    }
-    if (count === 2) {
-      if (seat.seatNumber === 1) tags.push({ text: 'SB', tone: 'small-blind' });
-      if (seat.seatNumber === 2) tags.push({ text: 'BB', tone: 'big-blind' });
-    } else if (count >= 3) {
-      if (seat.seatNumber === 2) tags.push({ text: 'SB', tone: 'small-blind' });
-      if (seat.seatNumber === 3) tags.push({ text: 'BB', tone: 'big-blind' });
+      tags.push({ text: 'D', tone: 'dealer' });
     }
 
     return {

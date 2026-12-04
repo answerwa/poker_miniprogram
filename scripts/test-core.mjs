@@ -327,7 +327,7 @@ share.enableShareMenu();
 assert.deepEqual(shareMenus, ['shareAppMessage', 'shareTimeline']);
 console.log('[PASS] share.ts 分享菜单与朋友圈 query 跳转测试通过');
 
-// 4.2 桌面座位布局：Button / 小盲 / 大盲标记
+// 4.2 桌面座位布局：仅 1 号位 D（dealer）标记
 const seatLayout = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/seat-layout.ts')).href);
 const layout3 = seatLayout.buildSeatLayout([
   { seatNumber: 1, name: 'A' },
@@ -335,19 +335,19 @@ const layout3 = seatLayout.buildSeatLayout([
   { seatNumber: 3, name: 'C' },
 ]);
 assert.equal(layout3.length, 3);
-assert.deepEqual(layout3[0].tags.map((t) => t.text), ['BTN']);
-assert.deepEqual(layout3[1].tags.map((t) => t.text), ['SB']);
-assert.deepEqual(layout3[2].tags.map((t) => t.text), ['BB']);
+assert.deepEqual(layout3[0].tags.map((t) => t.text), ['D']);
+assert.deepEqual(layout3[1].tags.map((t) => t.text), []);
+assert.deepEqual(layout3[2].tags.map((t) => t.text), []);
 assert.ok(layout3[0].positionStyle.includes('left:50.0%'));
 assert.ok(layout3[0].positionStyle.includes('top:84.0%'));
 const layout2 = seatLayout.buildSeatLayout([
   { seatNumber: 1, name: 'A' },
   { seatNumber: 2, name: 'B' },
 ]);
-assert.deepEqual(layout2[0].tags.map((t) => t.text), ['BTN', 'SB']);
-assert.deepEqual(layout2[1].tags.map((t) => t.text), ['BB']);
-assert.equal(seatLayout.getSeatTagText(layout2[0]), 'BTN/SB');
-console.log('[PASS] seat-layout.ts 桌面座位布局与 BTN/SB/BB 标记测试通过');
+assert.deepEqual(layout2[0].tags.map((t) => t.text), ['D']);
+assert.deepEqual(layout2[1].tags.map((t) => t.text), []);
+assert.equal(seatLayout.getSeatTagText(layout2[0]), 'D');
+console.log('[PASS] seat-layout.ts 桌面座位布局与 D 发牌位标记测试通过');
 
 // 4.3 多场进行中对局并存、切换、关闭与旧版单局迁移
 while (storage.getActiveSession()) storage.closeActiveSession();

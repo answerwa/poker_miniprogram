@@ -52,14 +52,6 @@
   border: none;
 }
 
-.h-blind {
-  font-size: 22rpx;
-  color: #2dd48e;
-  background-color: rgba(45, 212, 142, 0.14);
-  padding: 4rpx 14rpx;
-  border-radius: 999rpx;
-}
-
 .h-date {
   display: block;
   font-size: 24rpx;

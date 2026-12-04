@@ -523,7 +523,7 @@ export function recordPlayerBuyIn(
       ? {
           ...p,
           totalBuyIn: roundScore(p.totalBuyIn + delta),
-          // 若提前结账的玩家再次带入，自动恢复为进行中状态
+          // 若提前离桌的玩家再次带入，自动恢复为进行中状态
           isCashedOut: false,
           cashOut: null,
         }
@@ -540,7 +540,7 @@ export function recordPlayerBuyIn(
   return nextSession;
 }
 
-/** 记录玩家提前结账 */
+/** 记录玩家提前离桌 */
 export function recordPlayerCashOut(
   playerId: string,
   cashOutAmount: number

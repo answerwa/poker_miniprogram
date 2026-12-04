@@ -36,13 +36,11 @@
 
     <!-- 已应用自动平账提示条（可随时还原） -->
     <view wx:if="{{rawCashOutBackup}}" class="restored-bar">
-      <text class="restored-tip">
-        已应用{{appliedAdjustMode === 'equal' ? '全员均摊' : '按盈利比例分摊'}}平账
-      </text>
+      <text class="restored-tip">已应用{{appliedAdjustMode === 'equal' ? '全员均摊' : '按盈利比例分摊'}}平账</text>
       <text class="restore-link" bindtap="onRestoreRaw">还原原始录入</text>
     </view>
 
-    <!-- 玩家结账录入卡片 -->
+    <!-- 玩家离桌录入卡片 -->
     <view class="card section-card">
       <view class="section-head">
         <text class="section-title">录入每位玩家最终剩余积分</text>
@@ -53,7 +51,7 @@
         <view class="p-info">
           <view class="p-name-line">
             <text class="p-name">{{item.name}}</text>
-            <text wx:if="{{item.isEarlyCashedOut}}" class="early-tag">已提前结账</text>
+            <text wx:if="{{item.isEarlyCashedOut}}" class="early-tag">已提前离桌</text>
           </view>
           <text class="p-buyin">
             带入 <text class="mono-num">{{item.totalBuyInText}}</text>（{{item.handsText}}手）

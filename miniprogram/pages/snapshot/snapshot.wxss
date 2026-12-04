@@ -88,14 +88,6 @@
   color: #ecf5f0;
 }
 
-.ov-blind {
-  font-size: 22rpx;
-  color: #2dd48e;
-  background-color: rgba(45, 212, 142, 0.14);
-  padding: 4rpx 14rpx;
-  border-radius: 999rpx;
-}
-
 .ov-grid {
   display: flex;
   padding-top: 20rpx;

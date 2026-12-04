@@ -13,13 +13,13 @@
       </view>
       <view class="stat-divider"></view>
       <view class="stat-col">
-        <text class="stat-label">盲注 {{session.blindLevel}}</text>
+        <text class="stat-label">参与人数</text>
         <text class="stat-val mono-num">{{session.players.length}} 人</text>
       </view>
     </view>
 
     <view class="summary-meta-bar">
-      <text class="meta-tip">在桌 {{activeCount}} · 结账 {{cashedOutCount}}</text>
+      <text class="meta-tip">在桌 {{activeCount}} · 离桌 {{cashedOutCount}}</text>
       <view class="meta-actions">
         <view class="seat-trigger" bindtap="onTapRandomSeats">
           {{hasAssignedSeats ? '座位表' : '随机分座'}}
@@ -77,7 +77,7 @@
     </view>
   </view>
 
-  <!-- 自定义带入 / 提前结账弹窗 -->
+  <!-- 自定义带入 / 提前离桌弹窗 -->
   <numeric-modal
     visible="{{modalVisible}}"
     title="{{modalTitle}}"
@@ -148,7 +148,6 @@
       <view class="seat-visual">
         <view class="seat-felt">
           <text class="felt-label">座位示意</text>
-          <text class="felt-blinds mono-num">盲注 {{session.blindLevel}}</text>
         </view>
 
         <view
@@ -172,7 +171,7 @@
         </view>
       </view>
 
-      <text class="seat-tip">按座次默认标记：1号 BTN、2号 SB、3号 BB；两人局 BTN 兼 SB</text>
+      <text class="seat-tip">1 号位为发牌位，标记为 D</text>
 
       <view class="seat-footer">
         <view class="btn-secondary seat-btn-left" bindtap="onReRandomizeSeats">重新随机</view>

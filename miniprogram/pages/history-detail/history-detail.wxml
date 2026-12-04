@@ -5,7 +5,6 @@
       <view class="h-top">
         <text class="h-title">{{session.title}}</text>
         <view class="h-badges">
-          <text class="h-blind mono-num">{{session.blindLevel}}</text>
           <button class="h-share-btn" open-type="share">转发卡片</button>
         </view>
       </view>
@@ -32,7 +31,7 @@
       <view class="table-head">
         <text class="col-name">玩家</text>
         <text class="col-num">带入</text>
-        <text class="col-num">结账</text>
+        <text class="col-num">离桌</text>
         <text class="col-num">净胜</text>
       </view>
       <view class="table-row" wx:for="{{players}}" wx:key="rank">

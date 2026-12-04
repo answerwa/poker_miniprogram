@@ -48,7 +48,7 @@ function getLogLabel(type: LogType): string {
     case 'rebuy':
       return '追加带入';
     case 'cashout':
-      return '提前结账';
+      return '提前离桌';
     case 'adjust':
       return '系统平账';
     default:

@@ -364,9 +364,7 @@ export function generateTextReport(
 
   const lines: string[] = [];
   lines.push(`【${session.title} · 积分战报】`);
-  lines.push(
-    `盲注：${session.blindLevel} | 单手：${formatScore(session.baseBuyIn)} 分`
-  );
+  lines.push(`单手：${formatScore(session.baseBuyIn)} 分`);
   lines.push(`时间：${formatDateTime(session.settledAt ?? Date.now())}`);
   lines.push(`总带入：${formatScore(summary.totalBuyIn)} 分（${rankedPlayers.length} 人）`);
   lines.push('------------------------------');
@@ -393,7 +391,7 @@ export function generateTextReport(
     const shareAmt = shareLookup.get(p.id) ?? 0;
     const shareSuffix = shareAmt > 0 ? `，分摊 -${formatScore(shareAmt)}` : '';
     lines.push(
-      `${index + 1}. ${p.name}：${formatSignedScore(net)} 分（带入 ${formatScore(p.totalBuyIn)}/${hands}手，结账 ${formatScore(cashOut)}${shareSuffix}）`
+      `${index + 1}. ${p.name}：${formatSignedScore(net)} 分（带入 ${formatScore(p.totalBuyIn)}/${hands}手，离桌 ${formatScore(cashOut)}${shareSuffix}）`
     );
   });
 

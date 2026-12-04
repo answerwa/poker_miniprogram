@@ -112,13 +112,16 @@
 
 .restored-tip {
   font-size: 24rpx;
+  line-height: 36rpx;
   color: #2dd48e;
 }
 
 .restore-link {
   font-size: 24rpx;
+  line-height: 36rpx;
   color: #f0b94b;
   font-weight: 600;
+  flex-shrink: 0;
 }
 
 .section-card {

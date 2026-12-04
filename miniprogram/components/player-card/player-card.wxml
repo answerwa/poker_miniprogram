@@ -7,7 +7,7 @@
         <view class="name-row">
           <text class="player-name">{{player.name}}</text>
           <text wx:if="{{seatLabel}}" class="seat-tag mono-num">{{seatLabel}}</text>
-          <text wx:if="{{player.isCashedOut}}" class="status-tag status-done">已提前结账</text>
+          <text wx:if="{{player.isCashedOut}}" class="status-tag status-done">已提前离桌</text>
           <text wx:else class="status-tag status-active">计分中</text>
         </view>
         <view class="sub-info">
@@ -36,7 +36,7 @@
     <view class="act-btn act-secondary" bindtap="onAddTwoHands">{{twoHandsLabel}}</view>
     <view class="act-btn act-ghost" bindtap="onCustomBuyIn">自定义</view>
     <view class="act-btn {{player.isCashedOut ? 'act-gold-outline' : 'act-gold'}}" bindtap="onEarlyCashOut">
-      {{player.isCashedOut ? '改结账' : '提前结账'}}
+      {{player.isCashedOut ? '改离桌' : '提前离桌'}}
     </view>
   </view>
 </view>

@@ -11,13 +11,11 @@ import {
   switchActiveSession,
 } from '../../utils/storage';
 
-const BLIND_PRESETS = ['1/2', '2/5', '5/10', '10/20'];
 const BUYIN_PRESETS = [100, 200, 500, 1000];
 
 interface ActiveSessionItem {
   id: string;
   title: string;
-  blindLevel: string;
   playerCount: number;
   totalBuyInText: string;
   isCurrent: boolean;
@@ -33,10 +31,6 @@ Page({
     // 新对局配置表单
     title: '',
     defaultTitlePlaceholder: getDefaultSessionTitle(),
-    blindPresets: BLIND_PRESETS,
-    blindLevel: '1/2',
-    customBlind: '',
-
     buyInPresets: BUYIN_PRESETS,
     baseBuyIn: 200,
     customBuyIn: '',
@@ -60,7 +54,6 @@ Page({
     const activeSessions: ActiveSessionItem[] = getActiveSessions().map((s) => ({
       id: s.id,
       title: s.title,
-      blindLevel: s.blindLevel,
       playerCount: s.players.length,
       totalBuyInText: formatScore(
         s.players.reduce((sum, p) => sum + p.totalBuyIn, 0)
@@ -87,19 +80,6 @@ Page({
 
   onTitleInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.setData({ title: e.detail.value });
-  },
-
-  onSelectBlindPreset(e: WechatMiniprogram.CustomEvent) {
-    const blind = String(e.currentTarget.dataset.blind);
-    this.setData({ blindLevel: blind, customBlind: '' });
-  },
-
-  onCustomBlindInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    const val = e.detail.value.trim();
-    this.setData({
-      customBlind: e.detail.value,
-      blindLevel: val || '1/2',
-    });
   },
 
   onSelectBuyInPreset(e: WechatMiniprogram.CustomEvent) {
@@ -196,7 +176,7 @@ Page({
 
     const session = createSession({
       title: this.data.title,
-      blindLevel: this.data.blindLevel,
+      blindLevel: '',
       baseBuyIn: finalBuyIn,
       initialPlayerNames: this.data.selectedPlayerNames,
     });

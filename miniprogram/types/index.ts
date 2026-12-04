@@ -39,9 +39,9 @@ export interface Player {
   name: string;
   /** 累计带入积分 */
   totalBuyIn: number;
-  /** 结账剩余积分；未结账时为 null */
+  /** 离桌时剩余积分；未离桌时为 null */
   cashOut: number | null;
-  /** 是否已完成结账（含提前结账） */
+  /** 是否已完成离桌（含提前离桌） */
   isCashedOut: boolean;
   /** 桌面座位号（1 开始，未分座时为 undefined） */
   seatNumber?: number;
@@ -60,7 +60,7 @@ export interface Log {
   playerId: string;
   playerName: string;
   type: LogType;
-  /** 本次变动分值（buyin/rebuy 为带入分，cashout 为结账分，adjust 为调整差值） */
+  /** 本次变动分值（buyin/rebuy 为带入分，cashout 为离桌分，adjust 为调整差值） */
   amount: number;
   timestamp: number;
   /** 撤销时用于精准回滚该玩家状态 */
@@ -83,7 +83,7 @@ export interface SettlementTransfer {
 export interface Session {
   id: string;
   title: string;
-  /** 盲注级别，如 "1/2"、"2/5" */
+  /** 分制档位（历史字段，保留兼容） */
   blindLevel: string;
   /** 单手默认积分，如 100 / 200 / 500 */
   baseBuyIn: number;
