@@ -403,6 +403,39 @@ assert.equal(storage.getActiveSession().id, 'legacy-session');
 while (storage.getActiveSession()) storage.closeActiveSession();
 console.log('[PASS] storage.ts 多场进行中对局并存/切换/关闭与旧版迁移测试通过');
 
+// 4.4 版本更新：下载完成后弹窗提示，用户确认才重启生效
+const updateUtil = await import(pathToFileURL(path.join(MINIPROGRAM_DIR, 'utils/update.ts')).href);
+let updateReadyListener = null;
+let updateFailedListener = null;
+let applyCount = 0;
+let updateModal = null;
+let updateToast = null;
+updateUtil.setupAppUpdate({
+  getUpdateManager: () => ({
+    onCheckForUpdate: () => {},
+    onUpdateReady: (fn) => { updateReadyListener = fn; },
+    onUpdateFailed: (fn) => { updateFailedListener = fn; },
+    applyUpdate: () => { applyCount += 1; },
+  }),
+  showModal: (opts) => { updateModal = opts; },
+  showToast: (opts) => { updateToast = opts; },
+});
+assert.equal(typeof updateReadyListener, 'function');
+assert.equal(typeof updateFailedListener, 'function');
+assert.equal(applyCount, 0);
+updateReadyListener();
+assert.ok(updateModal.title.includes('新版本'));
+assert.ok(updateModal.content.includes('重启'));
+assert.equal(updateModal.confirmText, '立即重启');
+assert.equal(applyCount, 0);
+updateModal.success({ confirm: false, cancel: true });
+assert.equal(applyCount, 0);
+updateModal.success({ confirm: true, cancel: false });
+assert.equal(applyCount, 1);
+updateFailedListener();
+assert.ok(updateToast.title.includes('下载失败'));
+console.log('[PASS] update.ts 版本更新弹窗与确认重启逻辑测试通过');
+
 // 5. 全量合规红线扫描（严禁敏感词汇及棋牌/线下场馆联想词）
 const BANNED_WORDS = ['钱', '现金', '人民币', '¥', '赌博', '博彩', '下注', '茶水', '茶费', '场地', '垫付', '水上', '德州', '牌局', '牌桌'];
 function scanDir(dir) {

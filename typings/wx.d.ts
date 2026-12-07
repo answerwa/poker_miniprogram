@@ -1,5 +1,12 @@
 // 微信小程序全局 API 精简类型声明（安装 miniprogram-api-typings 后可无缝共存）
 declare namespace WechatMiniprogram {
+  interface UpdateManager {
+    onCheckForUpdate(listener: (res: { hasUpdate: boolean }) => void): void;
+    onUpdateReady(listener: () => void): void;
+    onUpdateFailed(listener: () => void): void;
+    applyUpdate(): void;
+  }
+
   interface CustomEvent<Detail = Record<string, any>> {
     type: string;
     timeStamp: number;
@@ -104,4 +111,5 @@ declare const wx: {
     success?: () => void;
     fail?: (err: any) => void;
   }): void;
+  getUpdateManager?(): WechatMiniprogram.UpdateManager;
 };
